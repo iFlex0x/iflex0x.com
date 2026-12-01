@@ -98,6 +98,40 @@ html.Z_Light .sig {
     height: auto;
 }
 
+.rail-mark {
+    position: relative;
+}
+
+.rail-mark img {
+    display: block;
+}
+
+/* Sleeping cat sprite by Elthen's Pixel Art Shop, free personal/commercial use. */
+.Z_Cat {
+    position: absolute;
+    top: -86px;
+    right: 0;
+    width: 96px;
+    height: 96px;
+    background: url("/sleeping-cat-elthen.png") 0 0 / 400% 100% no-repeat;
+    image-rendering: pixelated;
+    filter: sepia(1) saturate(2.2) hue-rotate(-18deg) brightness(0.92)
+        drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+    animation: Z_CatSleep 3s steps(4, jump-none) infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
+@keyframes Z_CatSleep {
+    from {
+        background-position: 0 0;
+    }
+
+    to {
+        background-position: 100% 0;
+    }
+}
+
 .content {
     width: 792px;
     min-width: 0;
@@ -628,5 +662,10 @@ html.Z_Light .Z_Moon {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+    }
+
+    .Z_Cat {
+        animation: none !important;
+        background-position: 0 0;
     }
 }
