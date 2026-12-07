@@ -8,7 +8,6 @@ const FLEET: Fleet[] = [
     { reg: "92-9000", file: "File:92-9000@PEK (20141110091435).JPG" },
     { reg: "UR-82060", file: "File:UR-82060@TSN (20200426124033).jpg" },
     { reg: "G-BOAC", file: "File:British Airways Concorde G-BOAC 02.jpg" },
-    { reg: "G-BOAF", file: "File:British Airways Concorde G-BOAF (25857645176).jpg" },
     { reg: "F-GSTA", file: "File:Airbus Beluga 1 F-GSTA 02.jpg" },
     { reg: "F-WWEA", file: "File:A380 F-WWEA LEGT 2.jpg" },
     { reg: "F-WXLR", file: "File:F-WXLR, ILA 2024, Schoenefeld (ILA45296).jpg" },
