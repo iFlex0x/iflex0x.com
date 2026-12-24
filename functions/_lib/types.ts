@@ -8,6 +8,7 @@ export interface Env {
     ADMIN_EMAIL: string;
     ENVIRONMENT: string;
     DEV_BYPASS_ACCESS?: string;
+    TEST_HOST?: string;
 }
 
 export type AdminData = { email: string };
@@ -37,9 +38,10 @@ export type InvoiceRow = {
 export type InvoiceListRow = Pick<
     InvoiceRow,
     | "id"
-    | "token"
     | "number"
     | "client_name"
+    | "issued_on"
+    | "paid_on"
     | "status"
     | "due_on"
     | "expires_on"

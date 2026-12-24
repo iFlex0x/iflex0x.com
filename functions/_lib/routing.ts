@@ -14,10 +14,12 @@ function isAdminPath(pathname: string): boolean {
     return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
-export function decideRoute(hostname: string, pathname: string): RouteDecision {
+export function decideRoute(hostname: string, pathname: string, testHost?: string): RouteDecision {
     if (pathname.startsWith("/cdn-cgi/")) return { kind: "pass" };
 
     if (hostname === "localhost" || hostname === "127.0.0.1") return { kind: "pass" };
+
+    if (testHost && hostname === testHost) return { kind: "pass" };
 
     if (hostname.endsWith(".pages.dev")) {
         const host =

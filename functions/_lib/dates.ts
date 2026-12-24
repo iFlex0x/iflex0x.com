@@ -1,4 +1,5 @@
 import { CONFIG } from "./config";
+export { addDaysIso, daysBetween, isDate } from "../../public/invoice/dates.js";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -9,13 +10,6 @@ export function todayIso(now: Date = new Date()): string {
         month: "2-digit",
         day: "2-digit",
     }).format(now);
-}
-
-export function addDaysIso(iso: string, days: number): string {
-    const [year, month, day] = iso.split("-").map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
 }
 
 export function formatDisplayDate(iso: string): string {

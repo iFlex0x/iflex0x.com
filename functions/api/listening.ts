@@ -30,6 +30,8 @@ function cacheKey(request: Request): Request {
 }
 
 export const onRequest: PagesFunction<ListenEnv> = async (ctx) => {
+    if (!["GET", "HEAD"].includes(ctx.request.method))
+        return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     const key = cacheKey(ctx.request);
     if (ctx.request.method === "GET") {
         const hit = await CACHE.match(key);
@@ -42,12 +44,12 @@ export const onRequest: PagesFunction<ListenEnv> = async (ctx) => {
 
 async function track(ctx: EventContext<ListenEnv, string, unknown>) {
     const heads = { "Cache-Control": "public, s-maxage=15" };
-    let seen = false;
+    let stopped = false;
     try {
         const res = await fetch("https://api.lanyard.rest/v1/users/1007939118925361212");
         if (res.ok) {
-            seen = true;
             const body = (await res.json()) as { data?: Lanyard };
+            stopped = body.data?.listening_to_spotify === false;
             const spotify = body?.data?.spotify;
             if (body?.data?.listening_to_spotify && spotify) {
                 const live: Stored = {
@@ -67,14 +69,12 @@ async function track(ctx: EventContext<ListenEnv, string, unknown>) {
     } catch (error) {
         console.warn("listening: lanyard failed", error);
     }
-    if (seen) {
-        const was = await ctx.env.Z_LISTEN.get<Stored>("live", "json");
-        if (was?.song) {
-            const frozen = { ...was, t: Date.now() };
-            await ctx.env.Z_LISTEN.put("last", JSON.stringify(frozen));
-            await ctx.env.Z_LISTEN.delete("live");
-            return Response.json({ ...frozen, live: false }, { headers: heads });
-        }
+    if (!stopped) return Response.json({}, { headers: heads });
+    const was = await ctx.env.Z_LISTEN.get<Stored>("live", "json");
+    if (was?.song) {
+        await ctx.env.Z_LISTEN.put("last", JSON.stringify(was));
+        await ctx.env.Z_LISTEN.delete("live");
+        return Response.json({ ...was, live: false }, { headers: heads });
     }
     const last = await ctx.env.Z_LISTEN.get<Stored>("last", "json");
     return Response.json({ ...(last ?? {}), live: false }, { headers: heads });

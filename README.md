@@ -1,5 +1,6 @@
-# iflex0x.com
+Copyright © 2026 iFlex0x. All rights reserved.
 
-source of [iflex0x.com](https://iflex0x.com/), astro static plus cloudflare pages functions.
+No license is granted to copy, modify, redistribute or reuse the original code, design or content
+without prior written permission, except as permitted by law or the hosting platform's terms.
 
-license: all rights reserved.
+Third-party works remain the property of their respective owners and are subject to their own licenses.

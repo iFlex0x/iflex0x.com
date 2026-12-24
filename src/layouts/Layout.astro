@@ -118,20 +118,22 @@ const Z_Year = new Date().getFullYear();
                     </svg>
                 </button>
             </div>
+            <!-- Spaces are explicit expressions: Astro's HTML compression
+                 strips authored whitespace between text and inline elements. -->
             <p class="credits">
-                inspired by
+                {"inspired by "}
                 <a href="https://iamw.ing/" rel="noopener noreferrer">
                     iamw.ing
                 </a>
-                ,
+                {", "}
                 <a href="https://bignut.zip/" rel="noopener noreferrer">
                     bignut.zip
                 </a>
-                , hugo drawn by
+                {", hugo drawn by "}
                 <a href="https://www.instagram.com/neptunicsunset/" rel="noopener noreferrer">
                     neptunicsunset
                 </a>
-                .
+                {"."}
             </p>
             <p class="copyright">© {Z_Year} iflex0x</p>
         </footer>

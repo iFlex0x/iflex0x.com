@@ -9,4 +9,4 @@
     Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()
 
 /invoice/*
-    Cache-Control: public, max-age=300, must-revalidate
+    Cache-Control: public, no-cache

@@ -25,6 +25,8 @@
     --Z_Link: #ff4d4d;
     --Z_Paid: #7ee787;
     --Z_PaidDot: #2ea043;
+    --Z_Ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --Z_Caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E");
 }
 
 html {
@@ -41,6 +43,7 @@ html.Z_Light {
     --Z_Link: #a30000;
     --Z_Paid: #1a7f37;
     --Z_PaidDot: #2ea043;
+    --Z_Caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231c1813' stroke-width='1.5'/%3E%3C/svg%3E");
     color-scheme: light;
 }
 
@@ -65,9 +68,9 @@ body,
 .chip,
 .Z_Theme {
     transition:
-        background-color 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
+        background-color 0.5s var(--Z_Ease),
+        color 0.5s var(--Z_Ease),
+        border-color 0.5s var(--Z_Ease);
 }
 
 html.Z_Light .Z_Theme {
@@ -185,11 +188,13 @@ html.Z_Light .chip {
     text-transform: uppercase;
 }
 
-.status[data-status="paid"] {
+.status[data-status="paid"],
+.status[data-status="no balance"] {
     color: var(--Z_Paid);
 }
 
-.status[data-status="paid"]::before {
+.status[data-status="paid"]::before,
+.status[data-status="no balance"]::before {
     background: var(--Z_PaidDot);
 }
 

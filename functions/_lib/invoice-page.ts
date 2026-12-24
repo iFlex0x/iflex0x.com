@@ -6,15 +6,16 @@ import { renderMarkdown } from "./markdown";
 import { pageShell } from "./layout";
 import { CONFIG, SITE_URL, INVOICE_URL } from "./config";
 import { invoiceHead } from "./embed";
-import { parseBody, parseLines } from "./db";
+import { invoiceBreakdown, parseBody, parseLines, type InvoiceDocument } from "./db";
 import { chip, statusTag } from "./ui";
 import { qrSvg } from "./qr";
 import type { InvoiceRow } from "./types";
 
-export function renderInvoicePage(row: InvoiceRow, opts: { nonce: string; today: string }): string {
+export function renderDocument(row: InvoiceDocument, today: string, preview = false): string {
     const body = parseBody(row);
+    const breakdown = invoiceBreakdown(row, body);
     const lines = parseLines(row);
-    const status = shownStatus(row, opts.today);
+    const status = shownStatus(row, today);
     const paid = status === "paid";
     const voided = status === "void";
     const payable = !paid && !voided && row.total_cents > 0;
@@ -26,7 +27,7 @@ export function renderInvoicePage(row: InvoiceRow, opts: { nonce: string; today:
     <div class="doc-meta">
         <div class="kicker">invoice</div>
         <h1 class="doc-number">#${escapeHtml(row.number)}</h1>
-        <div class="doc-dates">issued ${formatDisplayDate(row.issued_on)} / due ${dueText}</div>
+        <div class="doc-dates">issued ${formatDisplayDate(row.issued_on)}${payable ? ` / due ${dueText}` : ""}</div>
         ${statusTag(status)}
     </div>
 </header>`;
@@ -55,6 +56,7 @@ export function renderInvoicePage(row: InvoiceRow, opts: { nonce: string; today:
     <td>
         <div class="t">${renderMarkdown(item.title)}</div>
         ${item.desc ? `<div class="d">${renderMarkdown(item.desc)}</div>` : ""}
+        <div class="unit-price">${formatNumber(item.qtyHundredths)} × ${formatUsd(item.rateCents)}</div>
     </td>
     <td class="r m">${formatNumber(item.qtyHundredths)}</td>
     <td class="r m rate">${formatUsd(item.rateCents)}</td>
@@ -96,6 +98,10 @@ export function renderInvoicePage(row: InvoiceRow, opts: { nonce: string; today:
     </div>`;
     } else if (voided) {
         paymentBody = `<p class="muted">no payment due. this invoice is void.</p>`;
+    } else if (!breakdown) {
+        paymentBody = `<p>please <a href="mailto:${escapeHtml(CONFIG.email)}">contact me</a> to confirm the amount before paying.</p>`;
+    } else if (payable && preview) {
+        paymentBody = `<p class="muted">PayPal · ${dueText}</p><span class="paybtn">pay ${formatUsd(row.total_cents)}</span>`;
     } else if (payable) {
         paymentBody = `<div class="pay-grid">
         <div>
@@ -113,20 +119,29 @@ export function renderInvoicePage(row: InvoiceRow, opts: { nonce: string; today:
     ${paymentBody}
 </section>`;
 
-    const totalsRows = [
-        `<div class="trow"><span>subtotal</span><span class="m">${formatUsd(row.subtotal_cents)}</span></div>`,
-        row.discount_cents > 0
-            ? `<div class="trow"><span>discount${body.discountLabel ? ` (${renderMarkdown(body.discountLabel)})` : ""}</span><span class="m">-${formatUsd(row.discount_cents)}</span></div>`
-            : "",
-        row.tax_cents > 0
-            ? `<div class="trow"><span>tax (${formatNumber(body.taxBp)}%)</span><span class="m">${formatUsd(row.tax_cents)}</span></div>`
-            : "",
-        `<div class="trow total"><span class="k">${paid ? "total paid" : "total due"}</span><span class="v">${formatUsd(row.total_cents)}</span></div>`,
-    ].join("");
+    const totalsRows = breakdown
+        ? [
+              `<div class="trow"><span>subtotal</span><span class="m">${formatUsd(breakdown.subtotalCents)}</span></div>`,
+              breakdown.discountCents > 0
+                  ? `<div class="trow"><span>discount${body.discountLabel ? ` (${renderMarkdown(body.discountLabel)})` : ""}</span><span class="m">-${formatUsd(breakdown.discountCents)}</span></div>`
+                  : "",
+              breakdown.taxCents > 0
+                  ? `<div class="trow"><span>tax (${formatNumber(body.taxBp)}%)</span><span class="m">${formatUsd(breakdown.taxCents)}</span></div>`
+                  : "",
+          ].join("")
+        : "";
+    const totalLabel = voided
+        ? "voided amount"
+        : paid
+          ? "total paid"
+          : payable && breakdown
+            ? "total due"
+            : "invoice amount";
 
     const totals = `<section class="card totals" aria-labelledby="totals-heading">
     ${chip("calculator", "totals", "totals-heading")}
-    ${totalsRows}
+        ${totalsRows}
+        <div class="trow total"><span class="k">${totalLabel}</span><span class="v">${formatUsd(row.total_cents)}</span></div>
 </section>`;
 
     const notes = body.note
@@ -136,15 +151,23 @@ export function renderInvoicePage(row: InvoiceRow, opts: { nonce: string; today:
 </section>`
         : "";
 
+    return `${header}${parties}${items}<div class="doc-bottom">${totals}${payment}</div>${notes}`;
+}
+
+export function renderInvoicePage(
+    row: InvoiceRow,
+    opts: { nonce: string; today: string; origin?: string },
+): string {
+    const origin = opts.origin ?? INVOICE_URL;
     return pageShell({
         title: `invoice #${row.number} / iflex0x`,
         nonce: opts.nonce,
         kind: "invoice",
-        body: `<main id="main" class="doc">${header}${parties}${items}<div class="doc-bottom">${payment}${totals}</div>${notes}</main>`,
+        body: `<main id="main" class="doc">${renderDocument(row, opts.today)}</main>`,
         footer: "document",
         footerMeta: { number: row.number, expiry: formatDisplayDate(row.expires_on) },
         scripts: ["/invoice/invoice.js"],
-        head: `<link rel="stylesheet" href="/invoice/invoice.css">
-${invoiceHead(`${INVOICE_URL}/i/${row.token}`)}`,
+        head: `<link rel="stylesheet" href="/invoice/invoice.css?v=2">
+${invoiceHead(`${origin}/i/${row.token}`)}`,
     });
 }

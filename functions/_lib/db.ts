@@ -1,47 +1,50 @@
 import type { ActionState } from "./actions";
-import type { InvoiceBody } from "./money";
+import { computeTotals, type InvoiceBody } from "./money";
 import type { InvoiceListRow, InvoiceRow } from "./types";
+import type { NormalizedInvoice } from "./validate";
 
-export type NewInvoiceRow = {
+export function invoiceFields(input: NormalizedInvoice) {
+    return {
+        number: input.number,
+        client_name: input.clientName,
+        client_sub: input.clientSub,
+        client_lines: JSON.stringify(input.clientLines),
+        issued_on: input.issuedOn,
+        due_on: input.dueOn,
+        body: JSON.stringify(input.body),
+        subtotal_cents: input.totals.subtotalCents,
+        discount_cents: input.totals.discountCents,
+        tax_cents: input.totals.taxCents,
+        total_cents: input.totals.totalCents,
+    };
+}
+
+export type InvoiceDocument = ReturnType<typeof invoiceFields> &
+    Pick<InvoiceRow, "paid_on" | "status">;
+
+export type NewInvoiceRow = ReturnType<typeof invoiceFields> & {
     id: string;
     token: string;
-    number: string;
-    client_name: string;
-    client_sub: string;
-    client_lines: string;
-    issued_on: string;
-    due_on: string | null;
-    body: string;
-    subtotal_cents: number;
-    discount_cents: number;
-    tax_cents: number;
-    total_cents: number;
     expires_on: string;
     created_at: string;
 };
 
-export type InvoiceUpdate = {
-    number: string;
-    client_name: string;
-    client_sub: string;
-    client_lines: string;
-    issued_on: string;
-    due_on: string | null;
-    body: string;
-    subtotal_cents: number;
-    discount_cents: number;
-    tax_cents: number;
-    total_cents: number;
+export type InvoiceUpdate = ReturnType<typeof invoiceFields> & {
     updated_at: string;
 };
 
 export type ActionPatch = ActionState & { updated_at: string };
 
+// A second write in the same millisecond must invalidate the first revision.
+export function nextRevision(previous: string): string {
+    return new Date(Math.max(Date.now(), Date.parse(previous) + 1)).toISOString();
+}
+
 const ROW_COLUMNS =
     "id, token, number, client_name, client_sub, client_lines, issued_on, due_on, status, paid_on, expires_on, revoked_at, body, subtotal_cents, discount_cents, tax_cents, total_cents, created_at, updated_at";
 
 const LIST_COLUMNS =
-    "id, token, number, client_name, status, due_on, expires_on, revoked_at, total_cents";
+    "id, number, client_name, issued_on, status, due_on, paid_on, expires_on, revoked_at, total_cents";
 
 export function isUniqueNumberError(error: unknown): boolean {
     return String(error).includes("UNIQUE constraint failed: invoices.number");
@@ -58,6 +61,20 @@ export function parseLines(row: { client_lines: string }): string[] {
     const parsed: unknown = JSON.parse(row.client_lines);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((line): line is string => typeof line === "string");
+}
+
+export function invoiceBreakdown(row: InvoiceDocument, body = parseBody(row)) {
+    const totals = computeTotals(body);
+    if (totals.totalCents !== row.total_cents) return null;
+    // Rows issued before migration 0003 have no stored breakdown.
+    if (row.subtotal_cents === 0 && row.discount_cents === 0 && row.tax_cents === 0) return totals;
+    if (
+        row.subtotal_cents !== totals.subtotalCents ||
+        row.discount_cents !== totals.discountCents ||
+        row.tax_cents !== totals.taxCents
+    )
+        return null;
+    return totals;
 }
 
 export async function getByToken(db: D1Database, token: string): Promise<InvoiceRow | null> {
@@ -81,6 +98,21 @@ export async function listInvoices(db: D1Database): Promise<InvoiceListRow[]> {
     return result.results;
 }
 
+export type Client = Pick<InvoiceRow, "client_name" | "client_sub" | "client_lines">;
+
+export async function recentClients(db: D1Database): Promise<Client[]> {
+    const rows = await db
+        .prepare(
+            `SELECT client_name, client_sub, client_lines FROM (
+            SELECT client_name, client_sub, client_lines, created_at,
+                   ROW_NUMBER() OVER (PARTITION BY client_name ORDER BY created_at DESC, id) AS position
+            FROM invoices
+        ) WHERE position=1 ORDER BY created_at DESC LIMIT 20`,
+        )
+        .all<Client>();
+    return rows.results;
+}
+
 export async function nextNumber(db: D1Database, today: string): Promise<string> {
     const prefix = `${today.slice(0, 4)}-${today.slice(5, 7)}${today.slice(8, 10)}-`;
     const result = await db
@@ -90,8 +122,9 @@ export async function nextNumber(db: D1Database, today: string): Promise<string>
     let max = 0;
     for (const row of result.results) {
         if (!row.number.startsWith(prefix)) continue;
-        const seq = Number(row.number.slice(prefix.length));
-        if (Number.isInteger(seq) && seq > max) max = seq;
+        const suffix = row.number.slice(prefix.length);
+        const seq = Number(suffix);
+        if (/^\d+$/.test(suffix) && Number.isSafeInteger(seq + 1) && seq > max) max = seq;
     }
     return `${prefix}${String(max + 1).padStart(2, "0")}`;
 }

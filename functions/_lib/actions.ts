@@ -28,13 +28,18 @@ export type ActionButton = {
     label: string;
 };
 
-export function availableActions(row: {
-    status: StoredStatus;
-    revoked_at: string | null;
-}): ActionButton[] {
+type PaymentState = { status: StoredStatus; total_cents: number };
+
+function canMarkPaid(row: PaymentState) {
+    return row.status === "open" && row.total_cents > 0;
+}
+
+export function availableActions(
+    row: PaymentState & { revoked_at: string | null },
+): ActionButton[] {
     const buttons: ActionButton[] = [];
 
-    if (row.status === "open") buttons.push({ action: "paid", label: "mark paid" });
+    if (canMarkPaid(row)) buttons.push({ action: "paid", label: "mark paid" });
     if (row.status === "paid") buttons.push({ action: "open", label: "mark open" });
 
     if (row.status === "void") {
@@ -42,22 +47,25 @@ export function availableActions(row: {
     } else {
         buttons.push(
             { action: "void", label: "void" },
-            { action: "extend", label: `extend ${CONFIG.expiryDays} days` },
-            { action: "rotate", label: "rotate link" },
+            {
+                action: "extend",
+                label: `renew for ${CONFIG.expiryDays} days${row.revoked_at ? " (stays disabled)" : ""}`,
+            },
+            { action: "rotate", label: "replace link" },
         );
     }
 
     buttons.push(
         row.revoked_at === null
-            ? { action: "revoke", label: "revoke" }
-            : { action: "unrevoke", label: "unrevoke" },
+            ? { action: "revoke", label: "disable link" }
+            : { action: "unrevoke", label: "enable link" },
     );
 
     return buttons;
 }
 
 export function nextState(
-    row: ActionState,
+    row: ActionState & PaymentState,
     action: InvoiceAction,
     today: string,
     nowIso: string,
@@ -65,7 +73,7 @@ export function nextState(
 ): ActionState | null {
     switch (action) {
         case "paid":
-            if (row.status !== "open") return null;
+            if (!canMarkPaid(row)) return null;
             return { ...row, status: "paid", paid_on: today };
         case "open":
             if (row.status !== "paid") return null;
@@ -75,7 +83,7 @@ export function nextState(
             return { ...row, status: "void" };
         case "restore":
             if (row.status !== "void") return null;
-            return { ...row, status: "open", paid_on: null };
+            return { ...row, status: row.paid_on ? "paid" : "open" };
         case "extend": {
             if (row.status === "void") return null;
             const next = addDaysIso(today, CONFIG.expiryDays);

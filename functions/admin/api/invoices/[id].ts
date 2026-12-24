@@ -1,8 +1,29 @@
-import { getById, isUniqueNumberError, updateInvoice } from "../../../_lib/db";
+import {
+    getById,
+    invoiceFields,
+    isUniqueNumberError,
+    nextRevision,
+    updateInvoice,
+} from "../../../_lib/db";
 import { parseInvoicePayload, MAX_BODY_BYTES } from "../../../_lib/validate";
 import { readJson } from "../../../_lib/request";
 import { jsonResponse, textResponse } from "../../../_lib/http";
 import type { Env } from "../../../_lib/types";
+import { invoiceOrigin } from "../../../_lib/config";
+import { todayIso } from "../../../_lib/dates";
+import { linkState } from "../../../_lib/status";
+
+export const onRequestGet: PagesFunction<Env> = async (ctx) => {
+    const row = await getById(ctx.env.INVOICES_DB, String(ctx.params.id));
+    if (!row) return jsonResponse({ error: "invoice not found" }, 404);
+    const state = linkState(row, todayIso());
+    if (state !== "live")
+        return jsonResponse({ error: `link ${state}. refresh to manage sharing.` }, 410);
+    return jsonResponse({
+        url: `${invoiceOrigin(ctx.env, ctx.request)}/i/${row.token}`,
+        revision: row.updated_at,
+    });
+};
 
 export const onRequestPut: PagesFunction<Env> = async (ctx) => {
     const id = String(ctx.params.id);
@@ -15,6 +36,8 @@ export const onRequestPut: PagesFunction<Env> = async (ctx) => {
 
     const current = await getById(ctx.env.INVOICES_DB, id);
     if (!current) return jsonResponse({ error: "not found" }, 404);
+    if (ctx.request.headers.get("X-Invoice-Revision") !== current.updated_at)
+        return jsonResponse({ error: "invoice changed, reload" }, 409);
     if (current.status !== "open") return jsonResponse({ error: "invoice is not open" }, 409);
 
     try {
@@ -22,18 +45,8 @@ export const onRequestPut: PagesFunction<Env> = async (ctx) => {
             ctx.env.INVOICES_DB,
             id,
             {
-                number: parsed.value.number,
-                client_name: parsed.value.clientName,
-                client_sub: parsed.value.clientSub,
-                client_lines: JSON.stringify(parsed.value.clientLines),
-                issued_on: parsed.value.issuedOn,
-                due_on: parsed.value.dueOn,
-                body: JSON.stringify(parsed.value.body),
-                subtotal_cents: parsed.value.totals.subtotalCents,
-                discount_cents: parsed.value.totals.discountCents,
-                tax_cents: parsed.value.totals.taxCents,
-                total_cents: parsed.value.totals.totalCents,
-                updated_at: new Date().toISOString(),
+                ...invoiceFields(parsed.value),
+                updated_at: nextRevision(current.updated_at),
             },
             current.updated_at,
         );
@@ -47,4 +60,4 @@ export const onRequestPut: PagesFunction<Env> = async (ctx) => {
 };
 
 export const onRequest: PagesFunction<Env> = async () =>
-    textResponse("method not allowed", 405, { Allow: "PUT" });
+    textResponse("method not allowed", 405, { Allow: "GET, PUT" });

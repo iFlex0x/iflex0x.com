@@ -83,6 +83,8 @@ async function picture(plane: Fleet) {
 }
 
 export const onRequest: PagesFunction = async (ctx) => {
+    if (!["GET", "HEAD"].includes(ctx.request.method))
+        return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     const url = new URL(ctx.request.url);
     const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
     const cacheable = ctx.request.method === "GET";

@@ -1,5 +1,6 @@
 import { getById } from "../../_lib/db";
 import { renderAdminDetail } from "../../_lib/admin-page";
+import { invoiceOrigin } from "../../_lib/config";
 import { notFoundPage, serverErrorPage } from "../../_lib/layout";
 import { htmlResponse, makeNonce, textResponse } from "../../_lib/http";
 import { todayIso } from "../../_lib/dates";
@@ -11,7 +12,11 @@ export const onRequestGet: PagesFunction<Env, string, AdminData> = async (ctx) =
         if (!row) return notFoundPage();
 
         const nonce = makeNonce();
-        const html = renderAdminDetail(row, { nonce, today: todayIso(), email: ctx.data.email });
+        const html = renderAdminDetail(row, {
+            nonce,
+            today: todayIso(),
+            origin: invoiceOrigin(ctx.env, ctx.request),
+        });
 
         return htmlResponse(html, { kind: "admin", nonce });
     } catch (error) {

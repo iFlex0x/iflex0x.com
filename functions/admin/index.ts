@@ -1,5 +1,6 @@
 import { listInvoices } from "../_lib/db";
 import { renderAdminList } from "../_lib/admin-page";
+import { invoiceOrigin } from "../_lib/config";
 import { htmlResponse, makeNonce, textResponse } from "../_lib/http";
 import { serverErrorPage } from "../_lib/layout";
 import { todayIso } from "../_lib/dates";
@@ -9,7 +10,12 @@ export const onRequestGet: PagesFunction<Env, string, AdminData> = async (ctx) =
     try {
         const rows = await listInvoices(ctx.env.INVOICES_DB);
         const nonce = makeNonce();
-        const html = renderAdminList(rows, { nonce, today: todayIso(), email: ctx.data.email });
+        const html = renderAdminList(rows, {
+            nonce,
+            today: todayIso(),
+            email: ctx.data.email,
+            origin: invoiceOrigin(ctx.env, ctx.request),
+        });
 
         return htmlResponse(html, { kind: "admin", nonce });
     } catch (error) {

@@ -2,6 +2,7 @@
 dist/
 .astro/
 .wrangler/
+.playwright-mcp/
 
 # dependencies
 node_modules/

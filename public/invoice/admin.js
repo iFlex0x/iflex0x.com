@@ -1,169 +1,193 @@
-(() => {
-    const zulu = document.getElementById("Z_Zulu");
-    function clock() {
-        if (!zulu) return;
-        const now = new Date();
-        const pad = (value) => String(value).padStart(2, "0");
-        zulu.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}z`;
+import { setupEditor } from "./editor.js";
+import { setupList } from "./list.js";
+
+const message = document.getElementById("msg");
+const revision = document.getElementById("main").dataset.revision;
+const form = document.getElementById("invoice-form");
+const filters = document.getElementById("filters");
+if (filters) setupList(filters);
+const clock = document.getElementById("Z_Zulu");
+const copyDialog = document.getElementById("copy-dialog");
+copyDialog?.addEventListener("close", () => {
+    copyDialog.querySelector("input").value = "";
+});
+let busy = false;
+let hasEdits = () => false;
+
+function tick() {
+    if (clock) clock.textContent = new Date().toISOString().slice(11, 19) + "z";
+}
+tick();
+setInterval(tick, 1000);
+
+function say(text) {
+    message.textContent = text;
+    if (text && revision && text.includes("changed elsewhere")) {
+        const latest = document.createElement("a");
+        latest.href = location.pathname;
+        latest.target = "_blank";
+        latest.rel = "noopener noreferrer";
+        latest.textContent = "open latest invoice";
+        message.append(" ", latest);
     }
-    clock();
-    setInterval(clock, 1000);
+    if (text) message.scrollIntoView({ block: "nearest" });
+}
 
-    const message = document.getElementById("msg");
-    const say = (text) => {
-        if (message) message.textContent = text;
-    };
-
-    async function readJson(response) {
-        try {
-            return await response.json();
-        } catch {
-            return null;
-        }
-    }
-
-    const form = document.getElementById("invoice-form");
-    const items = document.getElementById("items");
-    const add = document.getElementById("add-item");
-
-    function addRow() {
-        if (!items) return;
-        const row = document.createElement("div");
-        row.className = "inv-row";
-        row.dataset.item = "";
-        row.innerHTML = `
-            <label class="field"><span>title</span><input class="input" name="title" value=""></label>
-            <label class="field"><span>description</span><input class="input" name="desc" value=""></label>
-            <label class="field"><span>qty</span><input class="input" name="qty" value="1"></label>
-            <label class="field"><span>rate</span><input class="input" name="rate" value="0.00"></label>
-            <button class="icon-btn" type="button" data-remove aria-label="remove item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>`;
-        items.append(row);
-    }
-
-    add?.addEventListener("click", addRow);
-    items?.addEventListener("click", (event) => {
-        const button = event.target.closest("[data-remove]");
-        if (button) button.closest("[data-item]")?.remove();
+async function request(path, method = "GET", data) {
+    const response = await fetch(`/admin/api/${path}`, {
+        method,
+        headers: {
+            "Content-Type": "application/json",
+            "X-Admin-Request": "1",
+            ...(revision && { "X-Invoice-Revision": revision }),
+        },
+        body: JSON.stringify(data),
     });
+    if (
+        response.redirected ||
+        response.status === 403 ||
+        !response.headers.get("content-type")?.includes("application/json")
+    )
+        throw new Error("couldn't verify your session. sign in in another tab, then retry.");
+    const result = await response.json();
+    if (result.error === "invoice changed, reload")
+        throw new Error("this invoice changed elsewhere. your edits are still here.");
+    if (!response.ok) throw new Error(result.error ?? "request failed");
+    return result;
+}
 
-    function payload() {
-        if (!form || !items) return null;
-        const value = (name) => form.querySelector(`[name="${name}"]`)?.value?.trim() ?? "";
-        return {
-            number: value("number"),
-            clientName: value("clientName"),
-            clientSub: value("clientSub"),
-            clientLines: value("clientLines")
-                .split("\n")
-                .map((line) => line.trim())
-                .filter(Boolean),
-            issuedOn: value("issuedOn"),
-            dueOn: value("dueOn") || null,
-            items: [...items.querySelectorAll("[data-item]")].map((row) => ({
-                title: row.querySelector('[name="title"]')?.value ?? "",
-                desc: row.querySelector('[name="desc"]')?.value ?? "",
-                qty: row.querySelector('[name="qty"]')?.value ?? "",
-                rate: row.querySelector('[name="rate"]')?.value ?? "",
-            })),
-            discount: value("discount"),
-            discountLabel: value("discountLabel"),
-            taxRate: value("taxRate"),
-            note: value("note"),
-        };
-    }
+function lock(value) {
+    busy = value;
+    if (form) document.getElementById("sheet").disabled = value;
+    document.querySelectorAll("[data-action]").forEach((button) => (button.disabled = value));
+}
 
-    form?.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const data = payload();
-        if (!data) return;
-        const button = form.querySelector('button[type="submit"]');
-        button?.setAttribute("disabled", "disabled");
-        const edit = form.dataset.mode === "edit";
-        try {
-            const response = await fetch(
-                edit ? `/admin/api/invoices/${form.dataset.id}` : "/admin/api/invoices",
-                {
-                    method: edit ? "PUT" : "POST",
-                    headers: { "Content-Type": "application/json", "X-Admin-Request": "1" },
-                    body: JSON.stringify(data),
-                },
-            );
-            if (!response.ok) {
-                const body = (await readJson(response)) ?? {};
-                if (response.status === 403 && body.error === "forbidden")
-                    return say("session expired, reload");
-                throw new Error(body.error ?? "save failed");
-            }
-            let id = form.dataset.id;
-            if (!edit) {
-                const result = await readJson(response);
-                if (!result?.id) return say("session expired, reload");
-                id = result.id;
-            }
-            location.href = `/admin/invoice/${id}`;
-        } catch (error) {
-            say(error.message);
-        } finally {
-            button?.removeAttribute("disabled");
-        }
-    });
-
-    const CONFIRM = {
-        void: "void this invoice? the client can still read it until the link expires.",
-        revoke: "revoke the link? the client gets a dead link.",
-        rotate: "rotate the link? the old one stops working right away.",
+if (form) {
+    const warnOnExit = (event) => {
+        if (hasEdits()) event.preventDefault();
     };
+    hasEdits = setupEditor(form, {
+        request,
+        say,
+        save: async (data) => {
+            if (busy) return;
+            const id = form.dataset.id;
+            lock(true);
+            try {
+                const saved = await request(
+                    id ? `invoices/${id}` : "invoices",
+                    id ? "PUT" : "POST",
+                    data,
+                );
+                window.removeEventListener("beforeunload", warnOnExit);
+                if (id) {
+                    history.replaceState(null, "", "#saved");
+                    location.reload();
+                } else location.replace(`/admin/invoice/${saved.id}#saved`);
+            } catch (error) {
+                lock(false);
+                if (error.message === "number already used") form.elements.number.focus();
+                say(error.message);
+            }
+        },
+    });
+    window.addEventListener("beforeunload", warnOnExit);
+}
 
-    document.addEventListener("click", async (event) => {
-        const button = event.target.closest("[data-action]");
-        if (!button) return;
-        const actions = button.closest(".actions");
-        if (!actions) return;
+const confirmations = {
+    void: "void this invoice? the client can still read it until the link expires.",
+    open: "reopen this paid invoice? the client will be able to pay again.",
+    revoke: "disable the client's link?",
+    rotate: "replace this link? the old one will stop working immediately.",
+};
+
+document.querySelectorAll("[data-action]").forEach((button) =>
+    button.addEventListener("click", async () => {
+        if (busy) return;
+        if (hasEdits()) return say("save your changes first");
         const action = button.dataset.action;
-        if (CONFIRM[action] && !confirm(CONFIRM[action])) return;
+        if (confirmations[action] && !confirm(confirmations[action])) return;
+        lock(true);
         try {
-            const response = await fetch(`/admin/api/invoices/${actions.dataset.id}/action`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-Admin-Request": "1" },
-                body: JSON.stringify({ action }),
-            });
-            if (!response.ok) {
-                const body = (await readJson(response)) ?? {};
-                if (response.status === 403 && body.error === "forbidden")
-                    return say("session expired, reload");
-                throw new Error(body.error ?? "action failed");
-            }
-            const result = await readJson(response);
-            if (!result) return say("session expired, reload");
+            const id = document.getElementById("sharing").dataset.id;
+            const result = await request(`invoices/${id}/action`, "POST", { action });
             if (result.url) {
-                const link = document.getElementById("invoice-link");
-                if (link) link.value = result.url;
-                let copied = true;
+                document.getElementById("invoice-link").value = result.url;
                 try {
                     await navigator.clipboard.writeText(result.url);
+                    history.replaceState(null, "", "#copied");
                 } catch {
-                    copied = false;
+                    history.replaceState(null, "", "#new-link");
                 }
-                say(copied ? "new link copied" : "link updated in the field above");
-                return;
             }
             location.reload();
         } catch (error) {
+            lock(false);
             say(error.message);
         }
-    });
+    }),
+);
 
-    document.addEventListener("click", async (event) => {
-        const button = event.target.closest("[data-copy]");
-        if (!button) return;
+const notices = {
+    "#saved": "invoice saved",
+    "#copied": "new link copied",
+    "#new-link": "link replaced. select the new link to copy it manually.",
+};
+if (notices[location.hash]) {
+    say(notices[location.hash]);
+    history.replaceState(null, "", location.pathname);
+}
+
+document.querySelectorAll("[data-copy]").forEach((button) =>
+    button.addEventListener("click", async () => {
+        if (busy) return;
+        if (hasEdits()) return say("save your changes before sharing the invoice");
+        const link = document.getElementById("invoice-link");
+        button.disabled = true;
+        const verified = request(`invoices/${button.dataset.copy}`).then((current) => {
+            if (busy || (revision && current.revision !== revision))
+                throw new Error(
+                    "this invoice changed elsewhere. check the latest version before sharing.",
+                );
+            return current.url;
+        });
         try {
-            await navigator.clipboard.writeText(button.dataset.copy);
+            // Safari needs the clipboard operation to start inside the click gesture.
+            if (navigator.clipboard?.write && window.ClipboardItem) {
+                const text = verified.then((url) => new Blob([url], { type: "text/plain" }));
+                await Promise.all([
+                    text,
+                    navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]),
+                ]);
+            } else {
+                const url = await verified;
+                await navigator.clipboard.writeText(url);
+            }
             button.textContent = "copied";
+            setTimeout(() => (button.textContent = "copy link"), 1500);
         } catch {
-            say("copy failed, select the link manually");
+            try {
+                const url = await verified;
+                if (copyDialog) {
+                    const field = copyDialog.querySelector("input");
+                    field.value = url;
+                    copyDialog.showModal();
+                    field.select();
+                } else {
+                    say("copy the selected link manually");
+                    link.select();
+                }
+            } catch (requestError) {
+                return say(requestError.message);
+            }
+        } finally {
+            button.disabled = false;
         }
-        setTimeout(() => {
-            button.textContent = "copy link";
-        }, 1500);
+    }),
+);
+
+document
+    .querySelectorAll("[data-action], [data-copy], .share-settings details")
+    .forEach((control) => {
+        control.hidden = false;
     });
-})();

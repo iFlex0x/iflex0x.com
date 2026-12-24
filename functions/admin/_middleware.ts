@@ -1,6 +1,6 @@
 import { verifyAccess } from "../_lib/access";
 import { checkCsrf } from "../_lib/csrf";
-import { INVOICE_URL } from "../_lib/config";
+import { invoiceOrigin } from "../_lib/config";
 import { jsonResponse } from "../_lib/http";
 import { forbiddenPage, unavailablePage } from "../_lib/layout";
 import type { AdminData, Env } from "../_lib/types";
@@ -29,7 +29,7 @@ export const onRequest: PagesFunction<Env, string, AdminData> = async (ctx) => {
 
     const url = new URL(ctx.request.url);
     const local = ctx.env.ENVIRONMENT === "dev" && url.hostname === "localhost";
-    const csrf = checkCsrf(ctx.request, local ? url.origin : INVOICE_URL);
+    const csrf = checkCsrf(ctx.request, local ? url.origin : invoiceOrigin(ctx.env, ctx.request));
     if (!csrf.ok) {
         if (isApi(ctx.request)) return jsonResponse({ error: csrf.error }, 403);
         return forbiddenPage();

@@ -11,12 +11,8 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-export function chipIcon(name: IconName): string {
-    return `<span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg></span>`;
-}
-
 export function chip(name: IconName, label: string, id: string): string {
-    return `<div class="head">${chipIcon(name)}<h2 id="${id}">${label}</h2></div>`;
+    return `<div class="head"><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg></span><h2 id="${id}">${label}</h2></div>`;
 }
 
 export function statusTag(status: string): string {

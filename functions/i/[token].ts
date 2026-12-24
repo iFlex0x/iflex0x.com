@@ -2,6 +2,7 @@ import { getByToken } from "../_lib/db";
 import { isToken } from "../_lib/token";
 import { linkState } from "../_lib/status";
 import { todayIso } from "../_lib/dates";
+import { invoiceOrigin } from "../_lib/config";
 import { renderInvoicePage } from "../_lib/invoice-page";
 import { gonePage, notFoundPage, serverErrorPage } from "../_lib/layout";
 import { htmlResponse, makeNonce, textResponse } from "../_lib/http";
@@ -23,7 +24,11 @@ export const onRequest: PagesFunction<Env> = async (ctx) => {
         if (linkState(row, today) !== "live") return gonePage();
 
         const nonce = makeNonce();
-        const html = renderInvoicePage(row, { nonce, today });
+        const html = renderInvoicePage(row, {
+            nonce,
+            today,
+            origin: invoiceOrigin(ctx.env, ctx.request),
+        });
         return htmlResponse(html, { kind: "invoice", nonce, head: ctx.request.method === "HEAD" });
     } catch (error) {
         console.error("invoice render failed", error);

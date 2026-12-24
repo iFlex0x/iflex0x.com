@@ -1,9 +1,9 @@
-import { getById, updateAction } from "../../../../_lib/db";
+import { getById, nextRevision, updateAction } from "../../../../_lib/db";
 import { ACTIONS, nextState, type InvoiceAction } from "../../../../_lib/actions";
 import { readJson } from "../../../../_lib/request";
 import { generateToken } from "../../../../_lib/token";
 import { todayIso } from "../../../../_lib/dates";
-import { INVOICE_URL } from "../../../../_lib/config";
+import { invoiceOrigin } from "../../../../_lib/config";
 import { jsonResponse, textResponse } from "../../../../_lib/http";
 import type { Env } from "../../../../_lib/types";
 
@@ -25,6 +25,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
 
     const row = await getById(ctx.env.INVOICES_DB, id);
     if (!row) return jsonResponse({ error: "not found" }, 404);
+    if (ctx.request.headers.get("X-Invoice-Revision") !== row.updated_at)
+        return jsonResponse({ error: "invoice changed, reload" }, 409);
 
     const token = action === "rotate" ? generateToken() : undefined;
     const next = nextState(row, action, todayIso(), new Date().toISOString(), token);
@@ -34,14 +36,14 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         const updated = await updateAction(
             ctx.env.INVOICES_DB,
             id,
-            { ...next, updated_at: new Date().toISOString() },
+            { ...next, updated_at: nextRevision(row.updated_at) },
             { status: row.status, updated_at: row.updated_at },
         );
         if (!updated) return jsonResponse({ error: "invoice changed, reload" }, 409);
 
         return jsonResponse(
             action === "rotate" && token
-                ? { ok: true, url: `${INVOICE_URL}/i/${token}` }
+                ? { ok: true, url: `${invoiceOrigin(ctx.env, ctx.request)}/i/${token}` }
                 : { ok: true },
         );
     } catch (error) {

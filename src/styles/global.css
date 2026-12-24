@@ -7,6 +7,9 @@
     --Z_Line: #1a1a1a;
     --Z_Accent: #c60000;
     --Z_Link: #ff4d4d;
+    /* one motion signature for the whole site.
+       hovers 0.25s, scenes 0.5s, the entrance 0.7s. */
+    --Z_Ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 body {
@@ -16,6 +19,7 @@ body {
     color: var(--Z_Ink);
     font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
 }
 
 html.Z_Light {
@@ -33,23 +37,34 @@ html.Z_Light .rail img {
     filter: drop-shadow(0 4px 10px rgba(28, 24, 19, 0.8));
 }
 
-html.Z_Light .chip {
+html.Z_Light .about .chip {
+    color: #ffffff;
+}
+
+::selection {
+    background-color: var(--Z_Accent);
     color: #ffffff;
 }
 
 body,
 .card,
 .chip,
-.freq a,
 .Z_Theme {
     transition:
-        background-color 0.35s ease,
-        color 0.35s ease,
-        border-color 0.35s ease;
+        background-color 0.5s var(--Z_Ease),
+        color 0.5s var(--Z_Ease),
+        border-color 0.5s var(--Z_Ease);
 }
 
 html.Z_Light .Z_Theme {
     transform: rotate(180deg);
+}
+
+.Z_Theme {
+    transition:
+        background-color 0.5s var(--Z_Ease),
+        color 0.25s var(--Z_Ease),
+        transform 0.5s var(--Z_Ease);
 }
 
 html.Z_Light .sig {
@@ -140,6 +155,25 @@ html.Z_Light .sig {
     gap: 32px;
 }
 
+/* rail and first card settle in once on load, then the page is still. */
+@keyframes Z_Arrive {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .shell .rail,
+    .content > .about {
+        animation: Z_Arrive 0.7s var(--Z_Ease) backwards;
+    }
+
+    .content > .about {
+        animation-delay: 0.12s;
+    }
+}
+
 .card {
     background-color: var(--Z_Card);
     border-radius: 20px;
@@ -150,12 +184,19 @@ html.Z_Light .sig {
     font-size: 32px;
     font-weight: 700;
     margin: 0;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.about h1 {
+    font-size: 48px;
+    letter-spacing: -0.03em;
 }
 
 .card h2,
 .work-full h2 {
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 13px;
+    font-weight: 600;
     margin: 0;
     color: var(--Z_Mute);
 }
@@ -177,9 +218,17 @@ html.Z_Light .sig {
     height: 32px;
     flex-shrink: 0;
     border-radius: 10px;
-    background-color: var(--Z_Accent);
+    background-color: transparent;
+    border: 1px solid var(--Z_Line);
     display: grid;
     place-items: center;
+    color: var(--Z_Ink);
+}
+
+/* red is reserved for the first card. */
+.about .chip {
+    background-color: var(--Z_Accent);
+    border-color: transparent;
     color: var(--Z_Ink);
 }
 
@@ -267,7 +316,7 @@ html.Z_Light .sig {
 .rows li {
     padding: 6px 0;
     border-bottom: 1px solid var(--Z_Line);
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .rows li:last-child {
@@ -283,7 +332,8 @@ html.Z_Light .sig {
     border-bottom: 1px solid var(--Z_Line);
     color: var(--Z_Ink);
     text-decoration: none;
-    font-size: 14px;
+    font-size: 15px;
+    transition: color 0.25s var(--Z_Ease);
 }
 
 .freq a:hover {
@@ -321,7 +371,7 @@ html.Z_Light .sig {
 .more {
     display: inline-block;
     margin-top: 12px;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .net svg {
@@ -370,7 +420,7 @@ html.Z_Light .sig {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: scale 0.25s ease;
+    transition: scale 0.4s var(--Z_Ease);
 }
 
 .work li:hover img {
@@ -379,7 +429,8 @@ html.Z_Light .sig {
 
 a {
     color: var(--Z_Link);
-    transition: opacity 0.15s ease;
+    text-underline-offset: 3px;
+    transition: opacity 0.25s var(--Z_Ease);
 }
 
 a:hover {
@@ -582,8 +633,8 @@ html.Z_Light .Z_Moon {
     opacity: 0;
     transform: translateY(8px);
     transition:
-        opacity 0.4s ease,
-        transform 0.4s ease;
+        opacity 0.5s var(--Z_Ease),
+        transform 0.5s var(--Z_Ease);
 }
 
 .Z_Banner figcaption {
@@ -636,8 +687,9 @@ html.Z_Light .Z_Moon {
 }
 
 #Z_Song {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
+    letter-spacing: -0.01em;
     color: #ffffff;
     text-decoration: none;
     white-space: nowrap;
@@ -646,7 +698,7 @@ html.Z_Light .Z_Moon {
 }
 
 #Z_Artist {
-    font-size: 14px;
+    font-size: 13px;
     color: #d0d0d0;
     text-decoration: none;
     white-space: nowrap;

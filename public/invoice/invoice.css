@@ -2,6 +2,7 @@
     max-width: 792px;
     margin: 0 auto;
     padding: 32px 24px 0;
+    overflow-wrap: anywhere;
 }
 
 code {
@@ -39,6 +40,7 @@ html.Z_Light .doc-logo {
 .doc-meta {
     text-align: right;
     min-width: 210px;
+    max-width: 100%;
 }
 
 .kicker {
@@ -135,6 +137,11 @@ html.Z_Light .doc-logo {
 .items .t {
     font-size: 15px;
     font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.unit-price {
+    display: none;
 }
 
 .items .d {
@@ -247,6 +254,8 @@ html.Z_Light .doc-logo {
 }
 
 .trow.total {
+    flex-wrap: wrap;
+    gap: 4px 12px;
     margin-top: 8px;
     padding-top: 12px;
     border-top: 1px solid var(--Z_Line);
@@ -279,6 +288,7 @@ html.Z_Light .doc-logo {
 }
 
 .doc-foot {
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -381,8 +391,20 @@ html.Z_Light .doc-logo {
 }
 
 @media (max-width: 520px) {
+    .items th:nth-child(2),
+    .items td:nth-child(2),
     .items .rate {
         display: none;
+    }
+
+    .unit-price {
+        display: block;
+        color: var(--Z_Mute);
+        font-size: 13px;
+        margin-top: 6px;
+    }
+    .items td:first-child {
+        width: 100%;
     }
 
     .pay-grid {
@@ -427,6 +449,19 @@ html.Z_Light .doc-logo {
         background: #ffffff;
         border: 1px solid #d0d0d0;
         border-radius: 0;
+        break-inside: avoid;
+    }
+
+    .card.items {
+        break-inside: auto;
+    }
+    .items tr {
+        break-inside: avoid;
+    }
+    .items thead {
+        break-after: avoid;
+    }
+    .doc-bottom {
         break-inside: avoid;
     }
 

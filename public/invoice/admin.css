@@ -53,6 +53,11 @@
     cursor: pointer;
     border: 1px solid transparent;
     white-space: nowrap;
+    transition:
+        background-color 0.25s var(--Z_Ease),
+        border-color 0.25s var(--Z_Ease),
+        color 0.25s var(--Z_Ease),
+        filter 0.25s var(--Z_Ease);
 }
 
 .btn {
@@ -72,10 +77,23 @@
     border-color: var(--Z_Line);
 }
 
-.btn:hover,
-.btn-secondary:hover,
+.btn:hover {
+    filter: brightness(1.12);
+}
+
+.btn-secondary:hover {
+    border-color: var(--Z_Mute);
+    color: var(--Z_Ink);
+}
+
 .btn-danger:hover {
-    opacity: 0.9;
+    border-color: var(--Z_Link);
+}
+
+.btn:active,
+.btn-secondary:active,
+.btn-danger:active {
+    transform: translateY(1px);
 }
 
 .btn:focus-visible,
@@ -92,62 +110,10 @@
     cursor: default;
 }
 
-.icon-btn {
-    width: 34px;
-    height: 40px;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--Z_Line);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--Z_Mute);
-    cursor: pointer;
-    padding: 0;
-}
-
-.icon-btn:hover {
-    color: var(--Z_Link);
-    border-color: var(--Z_Link);
-}
-
-.icon-btn:focus-visible {
-    outline: 2px solid var(--Z_Link);
-    outline-offset: 2px;
-}
-
-.icon-btn svg {
-    width: 16px;
-    height: 16px;
-}
-
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-    margin-top: 12px;
-}
-
-.field > span {
-    font-size: 12px;
-    color: var(--Z_Mute);
-}
-
-.field-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px 16px;
-    margin-top: 12px;
-}
-
-.field-grid .field {
-    margin-top: 0;
-}
-
-.input {
+.admin input,
+.admin textarea {
     width: 100%;
-    background: var(--Z_Bg);
+    background: var(--Z_Card);
     color: var(--Z_Ink);
     border: 1px solid var(--Z_Line);
     border-radius: 10px;
@@ -157,22 +123,30 @@
     line-height: 1.4;
 }
 
-.input::placeholder {
+/* fields on the sheet and in dialogs inset against the card surface. */
+.admin .paper input,
+.admin .paper textarea,
+.admin .paper select,
+.admin dialog input,
+.admin dialog textarea,
+.admin dialog select {
+    background-color: var(--Z_Bg);
+}
+
+.admin input::placeholder,
+.admin textarea::placeholder {
     color: var(--Z_Mute);
 }
 
-.input:focus-visible {
+.admin input:focus-visible,
+.admin textarea:focus-visible {
     outline: 2px solid var(--Z_Link);
     outline-offset: 2px;
 }
 
-textarea.input {
+.admin textarea {
     min-height: 96px;
     resize: vertical;
-}
-
-.field .input[type="date"] {
-    font-variant-numeric: tabular-nums;
 }
 
 .hint {
@@ -181,32 +155,18 @@ textarea.input {
     color: var(--Z_Mute);
 }
 
-.msg {
-    margin: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--Z_Line);
-    border-radius: 10px;
-    font-size: 13px;
-}
-
-.msg:empty {
-    display: none;
-}
-
-.count {
-    margin-left: auto;
-    font-size: 12px;
-    color: var(--Z_Mute);
-    font-variant-numeric: tabular-nums;
-}
-
 .list-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+    display: flex;
     align-items: center;
     gap: 16px;
-    padding: 12px 0;
+    padding: 12px 8px;
+    margin-inline: -8px;
     border-bottom: 1px solid var(--Z_Line);
+    transition: background-color 0.25s var(--Z_Ease);
+}
+
+.list-row:hover {
+    background-color: var(--Z_Card);
 }
 
 .list-row:last-child {
@@ -214,36 +174,50 @@ textarea.input {
 }
 
 .list-main {
-    display: flex;
-    flex-direction: column;
+    flex: 1;
     min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(140px, 1fr) minmax(112px, auto);
+    gap: 16px;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
 }
 
 .list-number {
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 13px;
+    color: var(--Z_Mute);
     font-variant-numeric: tabular-nums;
 }
 
 .list-client {
-    font-size: 13px;
-    color: var(--Z_Mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: grid;
+    gap: 3px;
+    line-height: 1.45;
+    min-width: 0;
 }
 
-.list-total {
+.list-client strong {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.list-dates {
+    display: grid;
+    gap: 3px;
+    line-height: 1.45;
+    font-size: 13px;
+    color: var(--Z_Mute);
+    font-variant-numeric: tabular-nums;
+}
+
+.list-amount {
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    line-height: 1.45;
     font-size: 14px;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.list-expiry {
-    font-size: 13px;
-    color: var(--Z_Mute);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
 .list-actions {
@@ -258,9 +232,25 @@ textarea.input {
     font-size: 12px;
 }
 
-.list-state {
+.list-actions a,
+.list-actions button {
+    padding: 6px 10px;
     font-size: 12px;
-    color: var(--Z_Mute);
+    background: transparent;
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+    color: var(--Z_Ink);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        border-color 0.25s var(--Z_Ease),
+        color 0.25s var(--Z_Ease);
+}
+
+.list-actions a:hover,
+.list-actions button:hover {
+    border-color: var(--Z_Mute);
+    color: var(--Z_Ink);
 }
 
 .empty {
@@ -287,36 +277,641 @@ textarea.input {
     margin-top: 16px;
 }
 
-.invoice-form {
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
+/* new invoice tooling, styled to match the original admin look. */
+
+.admin [hidden],
+#filters[hidden] {
+    display: none;
 }
 
-.inv-rows {
+.admin select {
+    appearance: none;
+    background-color: var(--Z_Card);
+    background-image: var(--Z_Caret);
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    color: var(--Z_Ink);
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+    padding: 9px 30px 9px 12px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+        border-color 0.25s var(--Z_Ease),
+        background-color 0.25s var(--Z_Ease);
+}
+
+.admin select:hover {
+    border-color: var(--Z_Mute);
+}
+
+.admin select:focus-visible {
+    outline: 2px solid var(--Z_Link);
+    outline-offset: 2px;
+}
+
+#filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+#filters input {
+    flex: 1;
+    max-width: 300px;
+}
+
+#results {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+.ledger {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list-client .hint,
+.list-dates .hint {
+    margin: 0;
+}
+
+#msg:empty {
+    display: none;
+}
+
+#msg:not(:empty) {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.sharing {
+    margin-bottom: 24px;
+}
+
+.share-settings {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.share-settings details {
+    margin-left: auto;
+}
+
+.share-settings summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--Z_Mute);
+}
+
+.share-settings summary:hover {
+    color: var(--Z_Link);
+}
+
+.editor fieldset {
+    border: 0;
+    padding: 0 0 88px;
+    margin: 0;
+}
+
+.template-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 12px;
 }
 
-.inv-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 0.35fr 0.55fr auto;
-    align-items: end;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--Z_Line);
+.template-bar select {
+    max-width: min(100%, 280px);
 }
 
-.inv-row .field {
+.text-btn {
+    background: transparent;
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--Z_Mute);
+    cursor: pointer;
+    transition:
+        border-color 0.25s var(--Z_Ease),
+        color 0.25s var(--Z_Ease);
+}
+
+.text-btn:hover {
+    border-color: var(--Z_Mute);
+    color: var(--Z_Ink);
+}
+
+.text-btn:focus-visible {
+    outline: 2px solid var(--Z_Link);
+    outline-offset: 2px;
+}
+
+.paper {
+    background: var(--Z_Card);
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+    padding: 24px;
+}
+
+.parties,
+.summary-grid {
+    display: grid;
+    grid-template-columns: 1fr minmax(260px, 0.82fr);
+    gap: 32px;
+}
+
+.section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+.section-label select {
+    padding: 4px 8px;
+    font-size: 12px;
+    max-width: 65%;
+}
+
+#client {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+#contact {
+    margin-top: 12px;
+}
+
+#contact summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+#contact summary:hover {
+    color: var(--Z_Link);
+}
+
+#contact input,
+#contact textarea {
+    margin-top: 8px;
+}
+
+.metadata {
+    display: grid;
+    align-content: start;
+}
+
+.metadata label,
+.calculation label,
+.calculation > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--Z_Mute);
+}
+
+.metadata label + label {
+    margin-top: 12px;
+}
+
+.metadata input {
+    width: 68%;
+}
+
+.terms {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 10px;
+}
+
+.terms button {
+    background: none;
+    border: 1px solid var(--Z_Mute);
+    border-radius: 10px;
+    padding: 6px 9px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--Z_Mute);
+    cursor: pointer;
+    transition:
+        border-color 0.25s var(--Z_Ease),
+        color 0.25s var(--Z_Ease);
+}
+
+.terms button:hover {
+    color: var(--Z_Ink);
+    border-color: var(--Z_Ink);
+}
+
+.terms button:focus-visible {
+    outline: 2px solid var(--Z_Link);
+    outline-offset: 2px;
+}
+
+.terms [aria-pressed="true"] {
+    color: var(--Z_Ink);
+    border-color: var(--Z_Accent);
+}
+
+.services {
+    margin: 24px 0;
+    border-block: 1px solid var(--Z_Line);
+    padding: 16px 0 8px;
+}
+
+.service,
+.columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 12% 17% 16% 32px;
+    gap: 10px;
+    align-items: start;
+}
+
+.service {
+    padding: 8px 0;
+}
+
+.columns {
+    padding-bottom: 6px;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+.columns span:not(:first-child),
+.service label span {
+    text-align: right;
+}
+
+.service-name {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.service label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+/* The column header row carries the labels on desktop; item rows repeat
+   them only on phones, where the header row is hidden. */
+.service label span {
+    display: none;
+}
+
+.service label input {
+    flex: 1;
+}
+
+.service input[name="desc"] {
+    font-size: 13px;
+}
+
+.service label input,
+.service output,
+.calculation label input {
+    text-align: right;
+}
+
+.service output {
+    padding-top: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.service button {
+    background: none;
+    border: none;
+    padding: 6px;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--Z_Mute);
+    cursor: pointer;
+}
+
+.service button:hover {
+    color: var(--Z_Link);
+}
+
+.service button:focus-visible {
+    outline: 2px solid var(--Z_Link);
+    outline-offset: 2px;
+}
+
+#add-item {
+    margin-left: -8px;
+}
+
+.notes-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+.calculation {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.calculation details summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--Z_Mute);
+}
+
+.calculation details summary:hover {
+    color: var(--Z_Link);
+}
+
+/* inline, so the right edge lines up with the subtotal and total outputs. */
+.admin .paper .calculation label input {
+    width: 44%;
+    padding: 4px 0;
+    background: transparent;
+    border-color: transparent;
+    border-radius: 6px;
+}
+
+.admin .paper .calculation label input:hover {
+    border-color: var(--Z_Mute);
+}
+
+.calculation label input[name="discountLabel"] {
+    text-align: left;
+}
+
+.save-bar {
+    position: sticky;
+    bottom: 10px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px 20px;
+    background: var(--Z_Card);
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+}
+
+.save-bar > div {
+    margin-right: auto;
+    display: grid;
+    line-height: 1.2;
+}
+
+.save-bar span {
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+#total {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#editor-loading {
+    color: var(--Z_Mute);
+}
+
+.admin dialog {
+    background: var(--Z_Card);
+    color: var(--Z_Ink);
+    border: 1px solid var(--Z_Line);
+    border-radius: 10px;
+    padding: 20px;
+    max-width: min(94vw, 430px);
+}
+
+.admin dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+}
+
+.admin dialog h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.admin dialog p {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--Z_Mute);
+}
+
+.admin dialog [role="alert"] {
+    color: var(--Z_Link);
+}
+
+.admin dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--Z_Mute);
+}
+
+.admin dialog input {
     margin-top: 0;
 }
 
-.inv-row:last-child {
-    border-bottom: none;
+#copy-dialog form {
+    margin-top: 16px;
+    text-align: right;
 }
 
-.form-actions {
+#preview-dialog {
+    max-width: min(96vw, 840px);
+    max-height: 90dvh;
+    padding: 0 0 24px;
+    overflow: auto;
+}
+
+.dialog-head {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--Z_Mute);
+    background: var(--Z_Card);
+    border-bottom: 1px solid var(--Z_Line);
+}
+
+@media (max-width: 760px) {
+    .admin {
+        padding: 24px 16px 48px;
+    }
+
+    .page-head {
+        flex-wrap: wrap;
+    }
+
+    #filters input {
+        max-width: none;
+        flex-basis: 100%;
+    }
+
+    #filters select {
+        flex: 1;
+    }
+
+    #results {
+        width: 100%;
+        margin: 4px 0 0;
+    }
+
+    .list-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .list-main {
+        flex-basis: 100%;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 12px;
+        align-items: start;
+    }
+
+    .list-dates {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 14px;
+    }
+
+    .list-amount {
+        grid-row: 1;
+        grid-column: 2;
+        max-width: 45vw;
+    }
+
+    .list-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .link-row {
+        flex-wrap: wrap;
+    }
+
+    .link-row input {
+        flex-basis: 100%;
+    }
+
+    .paper {
+        padding: 16px;
+    }
+
+    .parties,
+    .summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .metadata input {
+        width: 65%;
+    }
+
+    .service {
+        grid-template-columns: 1fr 1.2fr auto;
+        gap: 8px;
+        align-items: end;
+    }
+
+    .service-name {
+        grid-column: 1 / 3;
+    }
+
+    .service label span {
+        display: block;
+    }
+
+    .service button {
+        grid-row: 1;
+        grid-column: 3;
+        align-self: start;
+        justify-self: end;
+    }
+
+    .service output {
+        min-width: 68px;
+        max-width: 26vw;
+        align-self: end;
+        padding: 0 0 8px;
+    }
+
+    .service + .service {
+        border-top: 1px solid var(--Z_Line);
+        margin-top: 8px;
+    }
+
+    .columns {
+        display: none;
+    }
+
+    .save-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px;
+        bottom: 6px;
+    }
+
+    .save-bar button {
+        padding: 6px 10px;
+    }
+
+    .save-bar span {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 420px) {
+    .save-bar > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .save-bar button {
+        flex: 1;
+    }
 }
 
 @media (max-width: 700px) {
@@ -355,14 +950,5 @@ textarea.input {
     .link-row {
         flex-direction: column;
         align-items: stretch;
-    }
-
-    .inv-row {
-        grid-template-columns: 1fr 1fr auto;
-    }
-
-    .inv-row .field:nth-child(1),
-    .inv-row .field:nth-child(2) {
-        grid-column: 1 / -1;
     }
 }
