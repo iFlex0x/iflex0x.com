@@ -4,3 +4,6 @@ node_modules
 .wrangler
 pnpm-lock.yaml
 README.md
+
+test-results
+playwright-report

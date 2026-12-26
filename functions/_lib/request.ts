@@ -1,6 +1,6 @@
 import { jsonResponse } from "./http";
 
-export type JsonBody = { ok: true; value: unknown } | { ok: false; response: Response };
+type JsonBody = { ok: true; value: unknown } | { ok: false; response: Response };
 
 export async function readJson(request: Request, maxBytes: number): Promise<JsonBody> {
     const length = Number(request.headers.get("Content-Length") ?? "0");

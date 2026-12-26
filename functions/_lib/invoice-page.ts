@@ -4,8 +4,7 @@ import { shownStatus } from "./status";
 import { escapeHtml } from "./html";
 import { renderMarkdown } from "./markdown";
 import { pageShell } from "./layout";
-import { CONFIG, SITE_URL, INVOICE_URL } from "./config";
-import { invoiceHead } from "./embed";
+import { CONFIG, SITE_URL } from "./config";
 import { invoiceBreakdown, parseBody, parseLines, type InvoiceDocument } from "./db";
 import { chip, statusTag } from "./ui";
 import { qrSvg } from "./qr";
@@ -23,14 +22,13 @@ export function renderDocument(row: InvoiceDocument, today: string, preview = fa
     const dueText = row.due_on ? formatDisplayDate(row.due_on) : "on receipt";
 
     const header = `<header class="doc-top">
-    <img class="doc-logo" src="/logo.png" alt="iflex0x">
-    <div class="doc-meta">
-        <div class="kicker">invoice</div>
-        <h1 class="doc-number">#${escapeHtml(row.number)}</h1>
-        <div class="doc-dates">issued ${formatDisplayDate(row.issued_on)}${payable ? ` / due ${dueText}` : ""}</div>
-        ${statusTag(status)}
-    </div>
-</header>`;
+        <img class="doc-logo" width="152" height="76" src="/logo.svg" alt="iflex0x">
+        <div class="doc-meta">
+            <div class="doc-label"><span class="kicker">${paid ? "payment receipt" : "invoice"} · USD</span>${statusTag(status)}</div>
+            <h1 class="doc-number">#${escapeHtml(row.number)}</h1>
+            <div class="doc-dates">issued ${formatDisplayDate(row.issued_on)}${payable ? ` · due ${dueText}` : ""}</div>
+        </div>
+    </header>`;
 
     const parties = `<div class="doc-grid">
     <section class="card doc-from" aria-labelledby="from-heading">
@@ -81,43 +79,30 @@ export function renderDocument(row: InvoiceDocument, today: string, preview = fa
     </table>
 </section>`;
 
-    const paylines = `<div class="payline"><b>PayPal</b><br><a href="${escapeHtml(payUrl)}" target="_blank" rel="noopener noreferrer">paypal.me/${escapeHtml(CONFIG.paypalHandle)}</a></div>
-        <div class="payline"><b>Email</b><br><a href="mailto:${escapeHtml(CONFIG.email)}">${escapeHtml(CONFIG.email)}</a></div>
-        <div class="payline"><b>Due</b> ${dueText}</div>
-        <div class="payline"><b>Reference</b> ${escapeHtml(row.number)}</div>`;
-
+    const reference = `<div class="payline">Reference <b>#${escapeHtml(row.number)}</b></div>`;
     let paymentBody: string;
     if (paid) {
-        paymentBody = `<div class="pay-grid">
-        <div>
-            <div class="payline"><b>Paid</b> ${formatDisplayDate(row.paid_on!)}</div>
-            <div class="payline"><b>PayPal</b><br>paypal.me/${escapeHtml(CONFIG.paypalHandle)}</div>
-            <div class="payline"><b>Email</b><br><a href="mailto:${escapeHtml(CONFIG.email)}">${escapeHtml(CONFIG.email)}</a></div>
-            <div class="payline"><b>Reference</b> ${escapeHtml(row.number)}</div>
-        </div>
-    </div>`;
+        paymentBody = `<p><b>Paid</b> ${formatDisplayDate(row.paid_on!)}</p><p>Thank you!</p>${reference}`;
     } else if (voided) {
-        paymentBody = `<p class="muted">no payment due. this invoice is void.</p>`;
+        paymentBody = "<p>no payment due. this invoice is void.</p>";
     } else if (!breakdown) {
         paymentBody = `<p>please <a href="mailto:${escapeHtml(CONFIG.email)}">contact me</a> to confirm the amount before paying.</p>`;
-    } else if (payable && preview) {
-        paymentBody = `<p class="muted">PayPal · ${dueText}</p><span class="paybtn">pay ${formatUsd(row.total_cents)}</span>`;
     } else if (payable) {
-        paymentBody = `<div class="pay-grid">
-        <div>
-            ${paylines}
-            <a class="paybtn" href="${escapeHtml(payUrl)}" target="_blank" rel="noopener noreferrer">pay ${formatUsd(row.total_cents)}</a>
-        </div>
-        ${qrSvg(payUrl)}
-    </div>`;
+        const amount = formatUsd(row.total_cents);
+        const action = preview
+            ? `<span class="paybtn">pay ${amount}</span>`
+            : `<a class="paybtn" href="${escapeHtml(payUrl)}" target="_blank" rel="noopener noreferrer">pay ${amount} ↗</a>`;
+        paymentBody = `<div class="pay-grid"><div>
+            <p>PayPal · ${row.due_on ? "due " : ""}${dueText}</p>
+            ${reference}
+            ${action}
+            ${preview ? "" : `<div class="print-pay">paypal.me/${escapeHtml(CONFIG.paypalHandle)}</div>`}
+        </div>${preview ? "" : qrSvg(payUrl)}</div>`;
     } else {
-        paymentBody = `<p class="muted">no payment due.</p>`;
+        paymentBody = "<p>no payment due.</p>";
     }
-
     const payment = `<section class="card pay" aria-labelledby="pay-heading">
-    ${chip("card", "payment", "pay-heading")}
-    ${paymentBody}
-</section>`;
+        ${chip("card", "payment", "pay-heading")}${paymentBody}</section>`;
 
     const totalsRows = breakdown
         ? [
@@ -141,7 +126,7 @@ export function renderDocument(row: InvoiceDocument, today: string, preview = fa
     const totals = `<section class="card totals" aria-labelledby="totals-heading">
     ${chip("calculator", "totals", "totals-heading")}
         ${totalsRows}
-        <div class="trow total"><span class="k">${totalLabel}</span><span class="v">${formatUsd(row.total_cents)}</span></div>
+        <div class="trow total"><span class="k">${totalLabel}</span><span class="v">${formatUsd(row.total_cents)} <small>USD</small></span></div>
 </section>`;
 
     const notes = body.note
@@ -156,18 +141,16 @@ export function renderDocument(row: InvoiceDocument, today: string, preview = fa
 
 export function renderInvoicePage(
     row: InvoiceRow,
-    opts: { nonce: string; today: string; origin?: string },
+    opts: { nonce: string; today: string; demo?: boolean },
 ): string {
-    const origin = opts.origin ?? INVOICE_URL;
     return pageShell({
-        title: `invoice #${row.number} / iflex0x`,
+        title: "iFlex",
         nonce: opts.nonce,
         kind: "invoice",
-        body: `<main id="main" class="doc">${renderDocument(row, opts.today)}</main>`,
+        body: `<main id="main" class="doc">${opts.demo ? '<p class="demo-notice">Local preview · payments disabled</p>' : ""}${renderDocument(row, opts.today, opts.demo)}</main>`,
         footer: "document",
         footerMeta: { number: row.number, expiry: formatDisplayDate(row.expires_on) },
         scripts: ["/invoice/invoice.js"],
-        head: `<link rel="stylesheet" href="/invoice/invoice.css?v=2">
-${invoiceHead(`${origin}/i/${row.token}`)}`,
+        head: `<link rel="stylesheet" href="/invoice/invoice.css?v=4">`,
     });
 }

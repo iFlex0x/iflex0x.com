@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import type { Env } from "./types";
 
-export type AccessResult = { ok: true; email: string } | { ok: false; status: 403 | 503 };
+type AccessResult = { ok: true; email: string } | { ok: false; status: 403 | 503 };
 
 type Jwks = ReturnType<typeof createRemoteJWKSet>;
 let jwksCache: { url: string; jwks: Jwks } | null = null;
@@ -40,6 +40,8 @@ export async function verifyAccess(request: Request, env: Env): Promise<AccessRe
 
     try {
         const { payload } = await jwtVerify(token, jwks, {
+            algorithms: ["RS256"],
+            requiredClaims: ["exp", "iat", "email"],
             issuer: teamDomain,
             audience: env.ACCESS_AUD,
         });
@@ -56,7 +58,7 @@ export async function verifyAccess(request: Request, env: Env): Promise<AccessRe
             return { ok: false, status: 503 };
         }
         if (error instanceof errors.JOSEError) return { ok: false, status: 403 };
-        console.warn("access: unexpected verify failure", error);
+        console.warn("access: unexpected verify failure");
         return { ok: false, status: 503 };
     }
 }

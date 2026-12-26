@@ -15,46 +15,16 @@ const { mode = "patrol", anchorSelector = "footer", fallbackBottom = 48 } = Astr
     data-anchor={anchorSelector}
     data-fallback={fallbackBottom}
 >
-    <div class="Z_Pos">
-        <div class="Z_Flip">
-            <img
-                class="Z_Sprite"
-                src="https://media.iflex0x.com/rat.png"
-                data-fallback="/rat.png"
-                alt=""
-                width="56"
-                height="56"
-            />
-        </div>
-    </div>
+    <img class="Z_Sprite" src="/rat.png" alt="" width="56" height="56" />
 </div>
 
 <style>
     .Z_Companion {
         position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+        inset: 0;
         z-index: 40;
-        overflow: hidden;
+        overflow: clip;
         pointer-events: none;
-    }
-
-    .Z_Pos {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 56px;
-        height: 56px;
-        will-change: transform;
-    }
-
-    .Z_Flip {
-        width: 56px;
-        height: 56px;
-        pointer-events: auto;
-        cursor: pointer;
     }
 
     .Z_Sprite {
@@ -64,176 +34,165 @@ const { mode = "patrol", anchorSelector = "footer", fallbackBottom = 48 } = Astr
         object-fit: none;
         object-position: 0 0;
         image-rendering: pixelated;
+        visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .Z_Sprite[data-pace="walk"] {
+            animation: stride 0.5s steps(4, jump-none) infinite;
+        }
+        .Z_Sprite[data-pace="dash"] {
+            animation: stride 0.286s steps(4, jump-none) infinite;
+        }
+    }
+
+    @keyframes stride {
+        to {
+            object-position: 100% 0;
+        }
     }
 </style>
 
 <script>
-    const Z_Root = document.querySelector(".Z_Companion") as HTMLElement | null;
-    if (Z_Root) {
-        const Z_Roam = Z_Root.dataset.mode === "roam";
-        const Z_Anchor = Z_Root.dataset.anchor ?? "footer";
-        const Z_Fallback = Number(Z_Root.dataset.fallback ?? 48);
-        const Z_Pos = Z_Root.querySelector(".Z_Pos") as HTMLElement;
-        const Z_Flip = Z_Root.querySelector(".Z_Flip") as HTMLElement;
-        const Z_Sprite = Z_Root.querySelector(".Z_Sprite") as HTMLImageElement;
-        const Z_Size = 56;
-        const Z_Flee = 130;
-        const Z_Spawn = 240;
-        const Z_Dash = 260;
-        const Z_DashHold = 400;
-        const Z_Walk = 50;
-        const Z_WalkRand = 30;
-        const Z_MoveHold = 1500;
-        const Z_MoveRand = 2500;
-        const Z_RestHold = 2000;
-        const Z_RestRand = 3000;
-        const Z_DtMax = 0.05;
-        const Z_HopDrop = 2.2;
-        const Z_HopHigh = 34;
-        const Z_FpsWalk = 8;
-        const Z_FpsDash = 14;
-        const Z_CacheMs = 2000;
-        const Z_Gap = 6;
-        const Z_Reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const SIZE = 56;
+    const FOOT_OFFSET = 6;
+    const FLEE_RADIUS = 130;
+    const HOP_MS = 450;
 
-        const Z_S = {
-            x: Math.min(Z_Spawn, Math.max(0, window.innerWidth - Z_Size)),
-            y: Z_Roam ? window.innerHeight * 0.5 : 0,
-            dirX: 1 as 1 | -1,
-            dirY: 0,
-            moving: false,
-            fast: false,
-            speed: 0,
-            until: performance.now() + Z_MoveHold,
-            hop: 0,
-            frame: 0,
-            frameT: 0,
-        };
-        const Z_Mouse = { x: -9999, y: -9999 };
-        let Z_Last = performance.now();
+    function mountCompanion(root: HTMLElement) {
+        const sprite = root.querySelector<HTMLImageElement>(".Z_Sprite")!;
+        const roam = root.dataset.mode === "roam";
+        const anchor =
+            !roam && root.dataset.anchor ? document.querySelector(root.dataset.anchor) : null;
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        let visible = false;
+        let originX = 0;
+        let originY = 0;
+        let maxX = 0;
+        let maxY = 0;
+        let x = 240;
+        let y = window.innerHeight / 2;
+        let vx = 0;
+        let vy = 0;
+        let facing = 1;
+        let hopUntil = 0;
+        let last = 0;
+        let frame = 0;
+        let timer = 0;
 
-        window.addEventListener(
-            "pointermove",
-            (Z_E) => {
-                Z_Mouse.x = Z_E.clientX + window.scrollX;
-                Z_Mouse.y = Z_E.clientY + window.scrollY;
-            },
-            { passive: true },
-        );
-        Z_Flip.addEventListener("click", () => {
-            if (Z_S.hop <= 0) Z_S.hop = 1;
-        });
+        function draw(lift = 0) {
+            sprite.style.transform = `translate3d(${x}px,${y - lift}px,0) scaleX(${facing})`;
+        }
 
-        let Z_GroundBox: DOMRect | null = null;
-        let Z_GroundAt = 0;
-
-        const Z_Ground = () => {
-            const Z_El = Z_Anchor ? document.querySelector(Z_Anchor) : null;
-            if (Z_El) {
-                if (!Z_GroundBox || performance.now() - Z_GroundAt > Z_CacheMs) {
-                    Z_GroundBox = Z_El.getBoundingClientRect();
-                    Z_GroundAt = performance.now();
-                }
-                return Z_GroundBox.top + window.scrollY - Z_Size + Z_Gap;
+        // The footer can move as images and API panels arrive, even with motion disabled.
+        function measure() {
+            const bounds = root.getBoundingClientRect();
+            originX = bounds.left + window.scrollX;
+            originY = bounds.top + window.scrollY;
+            maxX = Math.max(0, bounds.width - SIZE);
+            maxY = Math.max(0, Math.min(window.innerHeight, bounds.height) - SIZE);
+            x = Math.min(x, maxX);
+            if (roam) y = Math.min(y, maxY);
+            else {
+                const floor = anchor
+                    ? anchor.getBoundingClientRect().top - bounds.top + FOOT_OFFSET
+                    : bounds.height - Number(root.dataset.fallback);
+                y = Math.max(0, floor - SIZE);
             }
-            return document.body.scrollHeight - Z_Fallback - Z_Size;
-        };
-        window.addEventListener(
-            "scroll",
-            () => {
-                Z_GroundBox = null;
-            },
-            { passive: true },
-        );
-        window.addEventListener("resize", () => {
-            Z_GroundBox = null;
-        });
+            draw();
+        }
 
-        const Z_Tick = (Z_Now: number) => {
-            const Z_Dt = Math.min(Z_DtMax, (Z_Now - Z_Last) / 1000);
-            Z_Last = Z_Now;
-            if (document.hidden) {
-                requestAnimationFrame(Z_Tick);
-                return;
+        function tick(now: number) {
+            frame = 0;
+            const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+            last = now;
+            x += vx * dt;
+            y += vy * dt;
+            if (x < 0 || x > maxX) {
+                x = Math.max(0, Math.min(x, maxX));
+                vx *= -1;
             }
-
-            const Z_MaxX = Math.max(0, window.innerWidth - Z_Size);
-            const Z_MaxY = Math.max(0, window.innerHeight - Z_Size);
-            const Z_Base = Z_Roam ? Z_S.y : Z_Ground();
-
-            const Z_Cx = Z_S.x + Z_Size / 2;
-            const Z_Cy = Z_Base + Z_Size / 2;
-            const Z_Dx = Z_Cx - Z_Mouse.x;
-            const Z_Dy = Z_Cy - Z_Mouse.y;
-            const Z_Dist = Math.hypot(Z_Dx, Z_Dy);
-
-            if (!Z_Reduced && Z_Dist < Z_Flee) {
-                Z_S.moving = true;
-                Z_S.fast = true;
-                Z_S.speed = Z_Dash;
-                Z_S.until = Z_Now + Z_DashHold;
-                Z_S.dirX = Z_Dx >= 0 ? 1 : -1;
-                if (Z_Roam) Z_S.dirY = Z_Dy / (Z_Dist || 1);
-            } else if (Z_Now > Z_S.until) {
-                if (Z_Reduced || !Z_S.moving) {
-                    Z_S.moving = Z_Reduced ? false : !Z_S.moving;
-                    Z_S.fast = false;
-                    Z_S.speed = Z_S.moving ? Z_Walk + Math.random() * Z_WalkRand : 0;
-                    Z_S.until = Z_Now + Z_MoveHold + Math.random() * Z_MoveRand;
-                    if (Z_S.moving) {
-                        if (Z_Roam) {
-                            const Z_A = Math.random() * Math.PI * 2;
-                            Z_S.dirX = Math.cos(Z_A) >= 0 ? 1 : -1;
-                            Z_S.dirY = Math.sin(Z_A);
-                        } else {
-                            Z_S.dirX = Math.random() < 0.5 ? -1 : 1;
-                        }
-                    }
-                } else {
-                    Z_S.moving = false;
-                    Z_S.speed = 0;
-                    Z_S.until = Z_Now + Z_RestHold + Math.random() * Z_RestRand;
-                }
+            if (roam && (y < 0 || y > maxY)) {
+                y = Math.max(0, Math.min(y, maxY));
+                vy *= -1;
             }
+            if (vx) facing = Math.sign(vx);
+            const jump = Math.max(0, (hopUntil - now) / HOP_MS);
+            draw(34 * Math.sin(Math.PI * jump));
+            if (vx || vy || jump) frame = requestAnimationFrame(tick);
+        }
 
-            const Z_Mx = Z_Roam
-                ? Math.abs(Math.cos(Math.asin(Math.max(-1, Math.min(1, Z_S.dirY)))))
-                : 1;
-            Z_S.x += Z_S.dirX * Z_Mx * Z_S.speed * Z_Dt;
-            if (Z_Roam) Z_S.y += Z_S.dirY * Z_S.speed * Z_Dt;
+        function wake() {
+            if (frame) return;
+            last = performance.now();
+            frame = requestAnimationFrame(tick);
+        }
 
-            if (Z_S.x < 0 || Z_S.x > Z_MaxX) {
-                Z_S.x = Math.min(Z_MaxX, Math.max(0, Z_S.x));
-                Z_S.dirX = (Z_S.dirX * -1) as 1 | -1;
-            }
-            if (Z_Roam && (Z_S.y < 0 || Z_S.y > Z_MaxY)) {
-                Z_S.y = Math.min(Z_MaxY, Math.max(0, Z_S.y));
-                Z_S.dirY = -Z_S.dirY;
-            }
+        function rest(delay = 2000 + Math.random() * 3000) {
+            vx = vy = 0;
+            delete sprite.dataset.pace;
+            timer = window.setTimeout(walk, delay);
+        }
 
-            if (Z_S.moving && Z_S.speed > 0) {
-                Z_S.frameT += Z_Dt * (Z_S.fast ? Z_FpsDash : Z_FpsWalk);
-                if (Z_S.frameT >= 1) {
-                    Z_S.frameT = 0;
-                    Z_S.frame = (Z_S.frame + 1) % 4;
-                }
+        function walk() {
+            const speed = 50 + Math.random() * 30;
+            const angle = Math.random() * Math.PI * 2;
+            vx = speed * (roam ? Math.cos(angle) : Math.sign(Math.cos(angle)));
+            vy = roam ? speed * Math.sin(angle) : 0;
+            sprite.dataset.pace = "walk";
+            timer = window.setTimeout(rest, 1500 + Math.random() * 2500);
+            wake();
+        }
+
+        // Observe input without intercepting links or buttons underneath the sprite.
+        function react(event: PointerEvent) {
+            const dx = originX + x + SIZE / 2 - event.pageX;
+            const dy = originY + y + SIZE / 2 - event.pageY;
+            if (event.type === "pointerdown") {
+                if (Math.abs(dx) > SIZE / 2 || Math.abs(dy) > SIZE / 2) return;
+                hopUntil = performance.now() + HOP_MS;
             } else {
-                Z_S.frame = 0;
+                const distance = Math.hypot(dx, dy);
+                if (distance >= FLEE_RADIUS || event.pointerType === "touch") return;
+                const angle = Math.atan2(roam ? dy : 0, dx);
+                vx = 260 * Math.cos(angle);
+                vy = roam ? 260 * Math.sin(angle) : 0;
+                sprite.dataset.pace = "dash";
+                clearTimeout(timer);
+                timer = window.setTimeout(rest, 400);
             }
+            wake();
+        }
 
-            let Z_Y = Z_Roam ? Z_S.y : Z_Base;
-            if (Z_S.hop > 0) {
-                Z_S.hop = Math.max(0, Z_S.hop - Z_Dt * Z_HopDrop);
-                Z_Y -= Math.sin((1 - Z_S.hop) * Math.PI) * Z_HopHigh;
+        function sync() {
+            cancelAnimationFrame(frame);
+            clearTimeout(timer);
+            frame = hopUntil = vx = vy = 0;
+            delete sprite.dataset.pace;
+            draw();
+            if (visible && !document.hidden && !reduced.matches) {
+                window.addEventListener("pointermove", react, { passive: true });
+                window.addEventListener("pointerdown", react, { passive: true });
+                rest(1500);
+            } else {
+                window.removeEventListener("pointermove", react);
+                window.removeEventListener("pointerdown", react);
             }
+        }
 
-            Z_Pos.style.transform = `translate3d(${Z_S.x}px, ${Z_Y}px, 0)`;
-            Z_Flip.style.transform = `scaleX(${Z_S.dirX})`;
-            Z_Sprite.style.objectPosition = `${-Z_S.frame * Z_Size}px 0`;
-
-            if (!Z_Reduced) requestAnimationFrame(Z_Tick);
-        };
-        Z_Pos.style.transform = `translate3d(${Z_S.x}px, ${Z_Roam ? Z_S.y : Z_Ground()}px, 0)`;
-        if (!Z_Reduced) requestAnimationFrame(Z_Tick);
+        measure();
+        sprite.style.visibility = "visible";
+        const layout = new ResizeObserver(measure);
+        layout.observe(root);
+        if (anchor) layout.observe(anchor);
+        if (roam) window.addEventListener("resize", measure);
+        reduced.addEventListener("change", sync);
+        document.addEventListener("visibilitychange", sync);
+        new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            sync();
+        }).observe(sprite);
     }
+
+    document.querySelectorAll<HTMLElement>(".Z_Companion").forEach(mountCompanion);
 </script>

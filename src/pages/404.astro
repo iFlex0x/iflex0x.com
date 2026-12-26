@@ -1,33 +1,32 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Z_Companion from "../components/Z_Companion.astro";
 ---
 
-<Layout title="off scope" description="squawk 7600">
-    <main class="Z_Room">
-        <section class="card" aria-labelledby="lost-heading">
-            <div class="head">
-                <span class="chip">
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                        focusable="false"
-                    >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 8v4M12 16h.01" />
-                    </svg>
-                </span>
-                <h1 id="lost-heading">off scope</h1>
-            </div>
-            <p>squawk 7600.</p>
-            <p>
-                <a href="/">back to home</a>
-            </p>
-        </section>
+<Layout roam title="off scope" description="squawk 7600">
+    <main id="main">
+        <p>404 / squawk 7600</p>
+        <h1>
+            off scope<span>.</span>
+        </h1>
+        <a href="/">back to home</a>
     </main>
-    <Z_Companion mode="roam" />
 </Layout>
+<style>
+    main {
+        min-height: 100svh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1rem;
+    }
+    h1 {
+        font-size: clamp(3rem, 10vw, 8rem);
+        letter-spacing: -0.07em;
+    }
+    span {
+        color: var(--red);
+    }
+    p {
+        font-family: monospace;
+    }
+</style>

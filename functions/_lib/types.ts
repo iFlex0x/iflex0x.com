@@ -8,7 +8,7 @@ export interface Env {
     ADMIN_EMAIL: string;
     ENVIRONMENT: string;
     DEV_BYPASS_ACCESS?: string;
-    TEST_HOST?: string;
+    DEMO?: string;
 }
 
 export type AdminData = { email: string };

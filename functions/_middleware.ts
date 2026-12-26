@@ -1,21 +1,29 @@
+import { CONFIG } from "./_lib/config";
+import { textResponse } from "./_lib/http";
+import { robotsResponse } from "./_lib/layout";
 import { decideRoute } from "./_lib/routing";
-import { notFoundPage, robotsResponse } from "./_lib/layout";
 import type { Env } from "./_lib/types";
 
 export const onRequest: PagesFunction<Env> = async (ctx) => {
     const url = new URL(ctx.request.url);
-    const route = decideRoute(url.hostname, url.pathname, ctx.env.TEST_HOST);
-
-    if (route.kind === "robots") return robotsResponse();
-    if (route.kind === "not-found") return notFoundPage();
-    if (route.kind === "redirect") {
-        return Response.redirect(`https://${route.host}${url.pathname}${url.search}`, 302);
+    const route = decideRoute(url.hostname, url.pathname);
+    if (route === "robots") return robotsResponse();
+    if (route === "missing") return textResponse("not found", 404);
+    if (route === "redirect") {
+        url.hostname = CONFIG.domain;
+        return Response.redirect(url, 302);
     }
 
-    if (ctx.env.TEST_HOST === url.hostname) {
+    if (url.hostname !== CONFIG.invoiceHost) return ctx.next();
+    try {
         const response = await ctx.next();
-        response.headers.set("X-Robots-Tag", "noindex, nofollow");
+        response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("Referrer-Policy", "no-referrer");
+        response.headers.set("X-Content-Type-Options", "nosniff");
         return response;
+    } catch {
+        console.error("billing request failed");
+        return textResponse("temporarily unavailable", 503);
     }
-    return ctx.next();
 };

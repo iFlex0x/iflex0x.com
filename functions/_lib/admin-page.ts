@@ -8,7 +8,7 @@ import { pageShell } from "./layout";
 import { formatUsd } from "./money";
 import { linkState, shownStatus } from "./status";
 import type { InvoiceListRow, InvoiceRow } from "./types";
-import { statusTag } from "./ui";
+import { chip, statusTag } from "./ui";
 
 function admin(title: string, nonce: string, content: string, revision?: string) {
     return pageShell({
@@ -17,10 +17,21 @@ function admin(title: string, nonce: string, content: string, revision?: string)
         kind: "admin",
         footer: "site",
         body: `<main id="main" class="admin"${revision ? ` data-revision="${escapeHtml(revision)}"` : ""}>
-            <p id="msg" role="status" tabindex="-1"></p>${content}</main>`,
-        head: `<link rel="stylesheet" href="/invoice/invoice.css?v=2">
-        <link rel="stylesheet" href="/invoice/admin.css?v=2">
-        <script type="module" src="/invoice/admin.js?v=2"></script>`,
+            <p id="msg" role="status" tabindex="-1"></p>${content}
+            <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+                <form method="dialog">
+                    <h2 id="confirm-title"></h2>
+                    <p id="confirm-description"></p>
+                    <div class="page-actions">
+                        <button type="submit" class="btn-secondary" autofocus value="cancel">cancel</button>
+                        <button type="submit" class="btn" value="accept"></button>
+                    </div>
+                </form>
+            </dialog>
+        </main>`,
+        head: `<link rel="stylesheet" href="/invoice/invoice.css?v=4">
+        <link rel="stylesheet" href="/admin/assets/admin.css?v=4">
+        <script type="module" src="/admin/assets/admin.js?v=4"></script>`,
     });
 }
 
@@ -60,7 +71,7 @@ function listRow(row: InvoiceListRow, today: string) {
             : state === "expired"
               ? `link expired ${expiry}`
               : `link expires ${expiry}`;
-    return `<li class="list-row" data-cents="${row.total_cents}">
+    return `<li class="list-row" data-cents="${row.total_cents}" data-link="${state}" data-due="${row.due_on ?? row.issued_on}">
         <a class="list-main" href="/admin/invoice/${row.id}">
             <span class="list-client"><strong>${escapeHtml(row.client_name)}</strong>
                 <span class="hint"><span class="list-number">#${number}</span> · ${issued}</span>
@@ -77,10 +88,15 @@ function listRow(row: InvoiceListRow, today: string) {
 
 export function renderAdminList(
     rows: InvoiceListRow[],
-    opts: { nonce: string; today: string; email: string; origin: string },
+    opts: { nonce: string; today: string; email: string; origin: string; demo?: boolean },
 ) {
     const content = rows.length
-        ? `<div id="filters" hidden>
+        ? `<section class="overview" aria-label="All invoices" hidden>
+        <button data-filter="unpaid" type="button"><span>outstanding</span><strong></strong><small></small></button>
+        <button data-filter="overdue" type="button"><span>overdue</span><strong></strong><small></small></button>
+        <button data-filter="paid" type="button"><span>paid</span><strong></strong><small></small></button>
+    </section>
+    <div id="filters" hidden>
         <input type="search" id="find-invoice" placeholder="client or invoice number" aria-label="search invoices" autocomplete="off" spellcheck="false">
         <select id="payment-filter" aria-label="payment status">
             <option value="all">all invoices</option>
@@ -90,20 +106,28 @@ export function renderAdminList(
             <option value="void">void</option>
             <option value="no balance">no balance</option>
         </select>
+        <select id="link-filter" aria-label="link availability">
+            <option value="all">all links</option><option value="live">active</option>
+            <option value="expired">expired</option><option value="revoked">disabled</option>
+        </select>
+        <select id="sort" aria-label="sort invoices">
+            <option value="new">newest first</option><option value="due">due date</option>
+            <option value="amount">highest amount</option><option value="client">client A–Z</option>
+        </select>
         <button type="button" id="reset-filters" hidden>clear</button>
-        <output id="results" for="find-invoice payment-filter"></output>
+        <output id="results" for="find-invoice payment-filter link-filter"></output>
     </div>
     <ul class="ledger" aria-label="invoices">${rows.map((row) => listRow(row, opts.today)).join("")}</ul>
     <dialog id="copy-dialog" aria-label="copy invoice link">
         <label>copy this invoice link<input readonly></label>
         <form method="dialog"><button class="btn-secondary">done</button></form>
     </dialog>`
-        : `<p class="empty">no invoices yet.</p>`;
+        : `<section class="empty"><h2>no invoices yet</h2><p>Create your first invoice to track payments here.</p></section>`;
     return admin(
         "invoices",
         opts.nonce,
         `<header class="page-head">
-        <div><h1>invoices</h1><span class="hint">${escapeHtml(opts.email)} · <a href="${escapeHtml(opts.origin)}/cdn-cgi/access/logout">sign out</a></span></div>
+        <div><h1>invoices<span class="period">.</span></h1><span class="hint">${opts.demo ? "local demo · sample data resets on restart" : `${escapeHtml(opts.email)} · <a href="${escapeHtml(opts.origin)}/cdn-cgi/access/logout">sign out</a>`}</span></div>
         <a class="btn" href="/admin/new">+ new invoice</a>
     </header>
     ${content}`,
@@ -142,7 +166,7 @@ export function renderAdminDetail(
     </header>
     ${invoiceBreakdown(row) ? "" : `<p role="alert">please review the total. the stored amount differs from the line items.</p>`}
     <section id="sharing" class="sharing" data-id="${row.id}" aria-label="sharing and payment">
-        <div class="link-row">
+        ${chip("link", "client link")}<div class="link-row">
             <input id="invoice-link" aria-label="invoice link" readonly value="${state === "live" ? url : ""}" placeholder="link ${state}">
             <button hidden class="btn-secondary" data-copy="${row.id}" ${state === "live" ? "" : "disabled"}>copy link</button>
             ${state === "live" ? `<a class="btn-secondary" target="_blank" rel="noopener noreferrer" href="/i/${escapeHtml(row.token)}">view</a>` : ""}
@@ -150,7 +174,7 @@ export function renderAdminDetail(
         <div class="share-settings">
             <span class="hint">${note}</span>
             <details hidden ${state !== "live" ? "open" : ""}>
-                <summary>more actions</summary>
+                <summary>manage invoice &amp; link</summary>
                 <div class="actions">${settings.join("")}</div>
             </details>
         </div>

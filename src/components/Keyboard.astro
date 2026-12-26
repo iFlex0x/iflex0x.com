@@ -1,0 +1,93 @@
+---
+const rows = [
+    ["esc", "1", "2", "3", "4", "5", "6"],
+    ["tab", "Q", "W", "E", "R", "T", "Y"],
+    ["caps", "A", "S", "D", "F", "G", "H"],
+    ["shift", "Z", "X", "C", "V", "B", "N"],
+];
+---
+
+<span class="keys" aria-hidden="true">
+    {rows.map((row) => (
+        <span>
+            {row.map((key) => (
+                <i class:list={{ accent: key === "W" || key === "esc" }}>
+                    {key === "W" ? <img src="/logo.svg" width="560" height="278" alt="" /> : key}
+                </i>
+            ))}
+        </span>
+    ))}
+</span>
+<style>
+    .keys {
+        position: absolute;
+        left: 53%;
+        top: 48%;
+        transform: translate(-50%, -50%) perspective(650px) rotateX(31deg) rotateZ(-25deg);
+        font-size: 18cqw;
+        line-height: 1;
+        color: #cacacc;
+        width: max-content;
+    }
+    .keys span {
+        display: flex;
+        gap: 0.09em;
+        margin-bottom: 0.08em;
+    }
+    .keys span:nth-child(2) {
+        margin-left: 0.46em;
+    }
+    .keys span:nth-child(3) {
+        margin-left: 0.73em;
+    }
+    .keys span:nth-child(4) {
+        margin-left: 1.1em;
+    }
+    i {
+        position: relative;
+        transition:
+            transform 0.26s var(--ease),
+            filter 0.35s;
+        display: grid;
+        place-items: center;
+        width: 4em;
+        height: 4em;
+        font-size: 0.25em;
+        font-style: normal;
+        font-weight: 700;
+        border-radius: 0.6em;
+        border: 1px solid #62626a;
+        background: linear-gradient(140deg, #3b3b42, #25252a);
+        box-shadow:
+            inset 0 0.08em 0.25em #ffffff17,
+            inset 0 -0.13em 0.3em #08080a66,
+            0 0.3em #16161a,
+            0 0.52em #101012,
+            0 0.6em 0.5em #000;
+    }
+    i.accent {
+        background: linear-gradient(145deg, #ff6348, #db170a);
+        border-color: #ff8270;
+        color: white;
+        box-shadow:
+            inset 0 0.11em 0.3em #fff3,
+            0 0.3em #ac140c,
+            0 0.52em #680b00,
+            0 0.65em 0.5em #000;
+    }
+    img {
+        width: 82%;
+        height: auto;
+        filter: drop-shadow(0 1px 1px #63090080);
+    }
+    @media (hover: hover) {
+        i:hover {
+            transform: translateY(0.35em);
+            filter: brightness(1.38);
+            transition-duration: 0.08s;
+        }
+    }
+    :global(.setup:active) i.accent {
+        transform: translateY(0.35em);
+    }
+</style>

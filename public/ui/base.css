@@ -1,0 +1,142 @@
+@font-face {
+    font-family: "Manrope Variable";
+    src: url("/ui/manrope-latin.woff2") format("woff2");
+    font-weight: 200 800;
+    font-display: block;
+}
+:where(:root) {
+    color-scheme: dark;
+    --field: #101012;
+    --accent: #ff6254;
+    --green: #78d8a6;
+    --gold: #ffcc87;
+    --bg: #0a0a0b;
+    --panel: #171719;
+    --ink: #f8f7f4;
+    --secondary: #c4c3c6;
+    --muted: #aaa9ad;
+    --line: #ffffff14;
+    --hover: #ffffff0b;
+    --red: #ff4235;
+    --ease: cubic-bezier(0.2, 0.8, 0.18, 1);
+    --radius: 26px;
+    --pad: clamp(24px, 2.6vw, 38px);
+    font-family: "Manrope Variable", system-ui, sans-serif;
+    font-weight: 550;
+}
+:root.light {
+    color-scheme: light;
+    --field: #f2eee7;
+    --accent: #ba281b;
+    --green: #156846;
+    --gold: #824b00;
+    --bg: #e9e4da;
+    --panel: #fbf8f1;
+    --ink: #211e1c;
+    --secondary: #403934;
+    --muted: #655d55;
+    --line: #3018001f;
+    --hover: #3617000a;
+    --red: #d5291a;
+}
+
+.toggle {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    color: var(--ink);
+    transition: background 0.2s var(--ease);
+}
+.toggle:hover {
+    background: var(--hover);
+    color: var(--ink);
+}
+.light .toggle svg:first-child,
+html:not(.light) .toggle svg:last-child {
+    display: none;
+}
+.toggle:hover svg {
+    transform: rotate(35deg);
+}
+.toggle svg {
+    transition: transform 0.4s var(--ease);
+}
+.switching::view-transition-old(root),
+.switching::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+.switching * {
+    transition: none !important;
+}
+
+/* Leave room for classic scrollbars. Only the shell moves, never its scrollable contents. */
+html:has(.shell, .admin) {
+    scrollbar-gutter: stable;
+}
+html:has(:is(.shell, .admin) dialog[open]) {
+    overflow: hidden;
+}
+:is(.shell, .admin) dialog {
+    --enter: 300ms;
+    --exit: 170ms;
+    --rest: translateY(12px) scale(0.965);
+    transform-origin: center;
+    overscroll-behavior: contain;
+}
+:is(.shell, .admin) dialog::backdrop {
+    background: rgb(6 6 9 / 68%);
+    backdrop-filter: blur(9px);
+}
+@media (prefers-reduced-motion: no-preference) {
+    @supports (transition-behavior: allow-discrete) {
+        :is(.shell, .admin) dialog {
+            opacity: 0;
+            transform: var(--rest);
+            transition:
+                opacity var(--exit) ease-in,
+                transform var(--exit) ease-in,
+                display var(--exit) allow-discrete,
+                overlay var(--exit) allow-discrete;
+        }
+        :is(.shell, .admin) dialog[open] {
+            opacity: 1;
+            transform: none;
+            transition:
+                opacity 180ms ease-out,
+                transform var(--enter) var(--ease);
+        }
+        :is(.shell, .admin) dialog::backdrop {
+            opacity: 0;
+            transition:
+                opacity 170ms ease-out,
+                display 170ms allow-discrete,
+                overlay 170ms allow-discrete;
+        }
+        :is(.shell, .admin) dialog[open]::backdrop {
+            opacity: 1;
+        }
+        @starting-style {
+            :is(.shell, .admin) dialog[open] {
+                opacity: 0;
+                transform: var(--rest);
+            }
+            :is(.shell, .admin) dialog[open]::backdrop {
+                opacity: 0;
+            }
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .toggle,
+    .toggle svg,
+    .admin *,
+    .admin *::before,
+    .admin *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

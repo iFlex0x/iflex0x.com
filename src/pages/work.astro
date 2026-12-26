@@ -1,0 +1,174 @@
+---
+import Fonts from "../components/Fonts.astro";
+import "../styles/work.css";
+
+// 'focus' places a detail from the original behind the title, in image coordinates.
+const collection = [
+    {
+        image: "/work/fierce.jpg",
+        width: 1000,
+        height: 1250,
+        focus: "-39% -46%",
+        title: "Sophia",
+        medium: "Character poster",
+        subject: "Resonance · A Plague Tale Legacy",
+        alt: "Sophia in a strip of golden light against a grainy monochrome portrait. Fierce & Lethal, August 27th.",
+    },
+    {
+        image: "/work/shelby.jpg",
+        width: 1000,
+        height: 1250,
+        focus: "-50% -30%",
+        title: "Shelby",
+        medium: "Event poster",
+        subject: "ROG Rivals · Gameday",
+        alt: "Shelby with his arms crossed in blue light. Gameday, I’m in, June 27.",
+    },
+    {
+        image: "/work/therac.jpg",
+        width: 1600,
+        height: 900,
+        focus: "-31% -39%",
+        title: "It Lied",
+        medium: "YouTube thumbnail",
+        subject: "The Therac-25",
+        alt: "A blood-spattered computer terminal reads Dose Delivered: 0 next to the words It Lied.",
+    },
+    {
+        image: "/work/hour47.jpg",
+        width: 1600,
+        height: 900,
+        focus: "-50% -36%",
+        title: "Hour 47",
+        medium: "YouTube thumbnail",
+        subject: "Editing until I learn VFX",
+        alt: "An exhausted editor on the floor between a laptop, a drawing tablet and three crushed cans.",
+    },
+];
+const count = (n: number) => String(n).padStart(2, "0");
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>Selected work · iFlex</title>
+        <meta name="description" content="Posters and thumbnails by iFlex." />
+        <meta name="theme-color" content="#090808" />
+        <meta property="og:image" content={new URL(collection[0].image, Astro.site)} />
+        <Fonts />
+        <link rel="prefetch" href="/" as="document" />
+        <link rel="icon" href="/favicon.png" />
+        <noscript>
+            <style>
+                .requires-js {
+                    display: none !important;
+                }
+            </style>
+        </noscript>
+    </head>
+    <body>
+        <main aria-labelledby="gallery-title">
+            <header>
+                <a href="/" aria-label="iFlex home">
+                    <img src="/logo.svg" width="76" height="38" alt="iFlex" />
+                </a>
+                <h1 id="gallery-title">Selected work</h1>
+                <a class="home" href="/">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 12H3m8-8-8 8 8 8" />
+                    </svg>
+                    Back home
+                </a>
+            </header>
+            <div
+                class="stage"
+                role="group"
+                aria-roledescription="carousel"
+                aria-labelledby="gallery-title"
+            >
+                {collection.map((piece, index) => (
+                    <section class="piece" inert={index !== 0} aria-labelledby={`work-${index}`}>
+                        <img
+                            class:list={["backdrop", { wide: piece.width > piece.height }]}
+                            style={{ "--focus": piece.focus }}
+                            src={piece.image}
+                            alt=""
+                            fetchpriority={index === 0 ? "high" : "auto"}
+                        />
+                        <div class="caption">
+                            <p class="medium">{piece.medium}</p>
+                            <h2 id={`work-${index}`}>{piece.title}</h2>
+                            <p class="subject">{piece.subject}</p>
+                        </div>
+                        <a class="art" href={piece.image} aria-label={`Enlarge ${piece.title}`}>
+                            <img
+                                src={piece.image}
+                                width={piece.width}
+                                height={piece.height}
+                                alt={piece.alt}
+                                fetchpriority={index === 0 ? "high" : "auto"}
+                            />
+                            <span class="zoom">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6" />
+                                </svg>
+                            </span>
+                        </a>
+                    </section>
+                ))}
+            </div>
+            <span role="status" class="announce"></span>
+            <nav aria-label="Browse artwork">
+                <div class="counter requires-js" aria-hidden="true">
+                    <span id="number">{count(1)}</span>
+                    <span class="rule"></span>
+                    <span>{count(collection.length)}</span>
+                </div>
+                <div class="thumbnails">
+                    {collection.map((piece, index) => (
+                        <a
+                            href={piece.image}
+                            aria-label={`Show ${piece.title}`}
+                            aria-current={index === 0 ? "true" : undefined}
+                        >
+                            <img src={piece.image} width="72" height="46" alt="" />
+                        </a>
+                    ))}
+                </div>
+                <div class="arrows requires-js">
+                    <button
+                        type="button"
+                        aria-label="Previous artwork"
+                        aria-keyshortcuts="ArrowLeft"
+                        id="prev"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21 12H3m8-8-8 8 8 8" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Next artwork"
+                        aria-keyshortcuts="ArrowRight"
+                        id="next"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 12h18m-8-8 8 8-8 8" />
+                        </svg>
+                    </button>
+                </div>
+            </nav>
+        </main>
+        <dialog aria-label="Full artwork">
+            <img src={collection[0].image} alt="" />
+            <button type="button" aria-label="Close full artwork" autofocus>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m5 5 14 14M5 19 19 5" />
+                </svg>
+            </button>
+        </dialog>
+        <script src="../scripts/work.ts"></script>
+    </body>
+</html>

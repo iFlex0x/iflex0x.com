@@ -1,0 +1,73 @@
+---
+import { CONFIG } from "../../functions/_lib/config";
+import { THEME_BUTTON } from "../../functions/_lib/theme";
+import Icon from "./Icon.astro";
+const accounts = [
+    ["YouTube", "@iFlex0x", "https://www.youtube.com/@iFlex0x"],
+    ["Instagram", "@iflex0x", "https://www.instagram.com/iflex0x/"],
+    ["X", "@iFlex0x", "https://x.com/iFlex0x"],
+    ["Discord", "@iflex0x", "https://discord.com/users/1007939118925361212"],
+    ["GitHub", "iFlex0x", "https://github.com/iFlex0x"],
+    ["PayPal", "thank you <3", `https://www.paypal.com/paypalme/${CONFIG.paypalHandle}`],
+] as const;
+---
+
+<aside class="rail" aria-label="Links and settings">
+    <div class="brand">
+        <a href="#main" aria-label="iFlex home">
+            <img src="/logo.svg" width="560" height="278" alt="iFlex" />
+        </a>
+        <button class="cat" aria-label="Pet the sleeping cat" type="button">
+            <span>♥</span>
+        </button>
+    </div>
+    <nav class="links panel" aria-label="find me" id="links">
+        <h2>find me</h2>
+        {accounts.map(([name, handle, href]) => (
+            <a href={href} aria-label={name === "PayPal" ? "Support on PayPal" : name}>
+                <Icon name={name} size={19} />
+                <span class="social">
+                    <span>{name === "PayPal" ? "Support" : name}</span>
+                    <span aria-hidden="true">{handle}</span>
+                </span>
+                <Icon name="out" size={16} />
+            </a>
+        ))}
+        <a
+            href={`mailto:${CONFIG.email}`}
+            data-panel="contact"
+            class="contact"
+            aria-label="Contact"
+        >
+            <Icon name="mail" size={19} />
+            <span>contact me</span>
+            <Icon name="arrow" size={17} />
+        </a>
+    </nav>
+    <div class="tools">
+        <span class="clock">
+            <Icon name="globe" size={16} />
+            <time id="utc" data-clock>
+                --:--:--
+            </time>{" "}
+            UTC
+        </span>
+        <Fragment set:html={THEME_BUTTON} />
+    </div>
+</aside>
+<script>
+    const cat = document.querySelector<HTMLButtonElement>(".cat")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    cat.onclick = () => {
+        cat.querySelector("span")!.animate(
+            reduced.matches
+                ? [{ opacity: 1 }, { opacity: 0 }]
+                : [
+                      { opacity: 0, transform: "translateY(8px) scale(.25)" },
+                      { opacity: 1, transform: "translateY(0) scale(1.18)", offset: 0.24 },
+                      { opacity: 0, transform: "translateY(-18px) scale(.85)" },
+                  ],
+            { duration: 850, easing: "ease-out" },
+        );
+    };
+</script>

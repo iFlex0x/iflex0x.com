@@ -1,4 +1,4 @@
-import { computeTotals } from "../../public/invoice/money.js";
+import { computeTotals } from "../../public/admin/assets/money.js";
 
 export type ItemInput = {
     title: string;
@@ -15,7 +15,12 @@ export type InvoiceBody = {
     note: string;
 };
 
-export { computeTotals, itemAmountCents, formatUsd, decimal } from "../../public/invoice/money.js";
+export {
+    computeTotals,
+    itemAmountCents,
+    formatUsd,
+    decimal,
+} from "../../public/admin/assets/money.js";
 export type Totals = ReturnType<typeof computeTotals>;
 
 export function formatNumber(hundredths: number): string {

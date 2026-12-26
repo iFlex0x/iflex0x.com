@@ -20,9 +20,9 @@ export function makeNonce(): string {
     return crypto.randomUUID();
 }
 
-export function cspFor(kind: "invoice" | "admin", nonce: string): string;
-export function cspFor(kind: "error"): string;
-export function cspFor(kind: PageKind, nonce = ""): string {
+function cspFor(kind: "invoice" | "admin", nonce: string): string;
+function cspFor(kind: "error"): string;
+function cspFor(kind: PageKind, nonce = ""): string {
     if (kind === "invoice") {
         return `${BASE_CSP}; script-src 'self' 'nonce-${nonce}'; connect-src 'none'; form-action 'none'`;
     }
@@ -32,7 +32,7 @@ export function cspFor(kind: PageKind, nonce = ""): string {
     return `${BASE_CSP}; script-src 'none'`;
 }
 
-export type HtmlResponseInit =
+type HtmlResponseInit =
     | { kind: "invoice" | "admin"; nonce: string; status?: number; head?: boolean }
     | { kind: "error"; status?: number; head?: boolean };
 
@@ -52,9 +52,7 @@ export function jsonResponse(data: unknown, status = 200): Response {
         status,
         headers: {
             "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer",
+            ...SECURITY_HEADERS,
         },
     });
 }
@@ -68,10 +66,7 @@ export function textResponse(
         status,
         headers: {
             "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer",
-            "X-Robots-Tag": "noindex",
+            ...SECURITY_HEADERS,
             ...headers,
         },
     });

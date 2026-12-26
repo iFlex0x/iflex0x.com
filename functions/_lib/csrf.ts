@@ -1,4 +1,4 @@
-export type CsrfResult = { ok: true } | { ok: false; error: string };
+type CsrfResult = { ok: true } | { ok: false; error: string };
 
 export function checkCsrf(request: Request, expectedOrigin: string): CsrfResult {
     const method = request.method.toUpperCase();
@@ -12,7 +12,7 @@ export function checkCsrf(request: Request, expectedOrigin: string): CsrfResult 
         return { ok: false, error: "missing admin header" };
 
     const type = (request.headers.get("Content-Type") ?? "").toLowerCase();
-    if (!type.startsWith("application/json"))
+    if (type.split(";")[0].trim() !== "application/json")
         return { ok: false, error: "content type must be json" };
 
     return { ok: true };

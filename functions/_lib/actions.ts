@@ -23,7 +23,7 @@ export type ActionState = {
     token?: string;
 };
 
-export type ActionButton = {
+type ActionButton = {
     action: InvoiceAction;
     label: string;
 };

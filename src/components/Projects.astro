@@ -1,0 +1,30 @@
+---
+import Icon from "./Icon.astro";
+import { loadProjects } from "../projects";
+const github = "https://github.com/iFlex0x";
+const projects = await loadProjects(import.meta.env.GITHUB_TOKEN);
+---
+
+<section class="projects panel" aria-labelledby="projects-title">
+    <div class="heading">
+        <h2 id="projects-title">projects</h2>
+        <a href={github}>
+            all on GitHub <Icon name="out" size={15} />
+        </a>
+    </div>
+    {!projects.length && <p>No recent public projects.</p>}
+    <ul>
+        {projects.map(({ icon, repo, title, summary }) => (
+            <li>
+                <a href={`${github}/${repo}`}>
+                    <Icon name={icon} size={21} />
+                    <span>
+                        <strong>{title}</strong>
+                        <small>{summary}</small>
+                    </span>
+                    <Icon name="out" size={18} />
+                </a>
+            </li>
+        ))}
+    </ul>
+</section>

@@ -1,0 +1,117 @@
+---
+import { CONFIG } from "../../functions/_lib/config";
+import Keyboard from "./Keyboard.astro";
+import Icon from "./Icon.astro";
+import jet from "../assets/a380.webp";
+
+const rig = [
+    ["cpu", "Intel i7-9700K · 4.8 GHz at 1.27 V"],
+    ["gpu", "RTX 2070 SUPER VENTUS GP OC"],
+    ["ram", "4 × 8 GB DDR4-3000 CL17"],
+    ["displays", "KOORUI 24E3 165 Hz + dusty Acer 60 Hz"],
+    ["mouse", "Glorious Model D"],
+    ["keyboard", "Attack Shark X68 HE"],
+    ["mic", "HyperX SoloCast with a lot of custom EQ"],
+];
+---
+
+<section class="interests" aria-label="Interests">
+    <button type="button" class="scene aviation" data-panel="aviation" aria-label="aviation">
+        <span class="art">
+            <img src={jet.src} width={jet.width} height={jet.height} alt="" />
+        </span>
+        <span class="scene-title">
+            aviation
+            <small id="plane-label" hidden>
+                plane of the day
+            </small>
+        </span>
+        <span class="expand">
+            <Icon name="plus" />
+        </span>
+    </button>
+    <button type="button" class="scene setup" data-panel="setup">
+        <span class="art">
+            <Keyboard />
+        </span>
+        <span class="scene-title">my setup</span>
+        <span class="expand">
+            <Icon name="plus" />
+        </span>
+    </button>
+</section>
+<dialog id="aviation" aria-labelledby="aviation-title">
+    <button class="close" type="button" aria-label="Close">
+        <Icon name="close" />
+    </button>
+    <div class="detail">
+        <div class="photo">
+            <img
+                src={jet.src}
+                width={jet.width}
+                height={jet.height}
+                alt="Qantas A380 taking off at Heathrow"
+            />
+        </div>
+        <div class="inside">
+            <a
+                id="credit"
+                href="https://commons.wikimedia.org/wiki/File:Qantas_a380_vh-oqa_takeoff_heathrow_arp.jpg"
+            >
+                VH-OQA · Adrian Pingstone
+            </a>
+            <h2 id="aviation-title">aviation</h2>
+            <p>
+                i’m a pilot and tower trainee on{" "}
+                <a href="https://vatsim.net/docs/about/about-vatsim">VATSIM</a>.
+            </p>
+            <p>
+                i fly the A320, A350, A380, 777-300ER, 777F and MD-11. for something smaller,
+                there’s the Piper PA-28 and the Extra E330.
+            </p>
+        </div>
+    </div>
+</dialog>
+<dialog id="setup" aria-labelledby="setup-title">
+    <button class="close" type="button" aria-label="Close">
+        <Icon name="close" />
+    </button>
+    <div class="detail">
+        <div class="photo">
+            <Keyboard />
+        </div>
+        <div class="inside">
+            <h2 id="setup-title">my setup</h2>
+            <dl>
+                {rig.map(([label, spec]) => (
+                    <div>
+                        <dt>{label}</dt>
+                        <dd>{spec}</dd>
+                    </div>
+                ))}
+            </dl>
+        </div>
+    </div>
+</dialog>
+<dialog id="contact" aria-labelledby="contact-title">
+    <button class="close" type="button" aria-label="Close">
+        <Icon name="close" />
+    </button>
+    <div class="detail">
+        <div class="inside">
+            <h2 id="contact-title">contact me</h2>
+            <div class="email">
+                <a href={`mailto:${CONFIG.email}`}>
+                    {CONFIG.email} <Icon name="out" size={18} />
+                </a>
+                <button type="button" id="copy" aria-label="Copy email">
+                    <Icon name="copy" size={18} />
+                </button>
+            </div>
+            <output aria-live="polite"></output>
+        </div>
+    </div>
+</dialog>
+<script>
+    import "../scripts/dialogs";
+</script>

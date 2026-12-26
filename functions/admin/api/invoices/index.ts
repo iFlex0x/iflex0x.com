@@ -29,7 +29,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
         });
     } catch (error) {
         if (isUniqueNumberError(error)) return jsonResponse({ error: "number already used" }, 409);
-        console.error("invoice create failed", error);
+        console.error("invoice create failed");
         return jsonResponse({ error: "create failed" }, 500);
     }
 

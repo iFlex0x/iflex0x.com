@@ -15,7 +15,7 @@ export type NormalizedInvoice = {
     totals: Totals;
 };
 
-export type ParseResult = { ok: true; value: NormalizedInvoice } | { ok: false; error: string };
+type ParseResult = { ok: true; value: NormalizedInvoice } | { ok: false; error: string };
 
 function text(value: unknown): string {
     return typeof value === "string" ? value.trim() : "";

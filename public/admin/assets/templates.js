@@ -1,3 +1,4 @@
+import { confirmChange } from "./confirm.js";
 import { daysBetween } from "./dates.js";
 
 export function setupTemplates(form, request, values, apply) {
@@ -25,7 +26,7 @@ export function setupTemplates(form, request, values, apply) {
             status.textContent = "templates unavailable";
         }
     }
-    picker.onchange = () => {
+    picker.onchange = async () => {
         const selected = templates.find((t) => t.id === picker.value);
         if (!selected) {
             current = "";
@@ -41,9 +42,10 @@ export function setupTemplates(form, request, values, apply) {
                 data.note ||
                 data.discount ||
                 data.taxRate) &&
-            !confirm(
-                "replace the work, terms and notes? your client and invoice number stay the same.",
-            )
+            !(await confirmChange(
+                "apply template",
+                "This replaces the work, terms and notes. Your client and invoice number stay the same.",
+            ))
         ) {
             picker.value = current;
             return;
@@ -101,8 +103,9 @@ export function setupTemplates(form, request, values, apply) {
             editor.querySelectorAll("button").forEach((b) => (b.disabled = false));
         }
     }
-    remove.onclick = () => {
-        if (confirm("delete this template? existing invoices stay as they are.")) store("DELETE");
+    remove.onclick = async () => {
+        if (await confirmChange("delete template", "Existing invoices will stay as they are."))
+            store("DELETE");
     };
     editor.onsubmit = (event) => {
         event.preventDefault();

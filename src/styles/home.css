@@ -1,0 +1,824 @@
+.shell {
+    display: grid;
+    grid-template-columns: minmax(238px, 24%) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(32px, 4.5vw, 70px);
+    padding: clamp(76px, 7.8vw, 125px) 0 104px;
+}
+.panel {
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: inset 0 1px 0 var(--line);
+}
+.rail {
+    position: sticky;
+    top: min(62px, 100svh - 635px);
+    display: grid;
+    gap: 24px;
+}
+.brand {
+    width: 91%;
+    margin-inline: auto;
+    position: relative;
+}
+.brand a,
+.brand img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.light .brand img {
+    filter: drop-shadow(0 4px 5px #42291e77);
+}
+/* Sleeping cat sprite by Elthen's Pixel Art Shop. */
+.cat {
+    position: absolute;
+    right: 2%;
+    bottom: 90%;
+    filter: sepia(1) saturate(2.2) hue-rotate(-18deg) brightness(0.92);
+    width: 39%;
+    aspect-ratio: 1;
+    image-rendering: pixelated;
+    background: url("/sleeping-cat-elthen.png") 0 0/400% 100% no-repeat;
+    animation: nap 3s steps(4, jump-none) infinite;
+}
+.cat span {
+    position: absolute;
+    font-size: 16px;
+    color: var(--red);
+    top: 0;
+    left: 39%;
+    opacity: 0;
+}
+@keyframes nap {
+    to {
+        background-position: 100% 0;
+    }
+}
+.links {
+    padding: 25px 17px 17px;
+}
+.links h2 {
+    font-size: 23px;
+    margin: 0 10px 14px;
+}
+.links a,
+.tools,
+.clock,
+.work-link,
+.heading,
+.heading a,
+.projects li a,
+.email,
+.email a {
+    display: flex;
+    align-items: center;
+}
+.links a,
+.projects li a {
+    min-height: 46px;
+    gap: 15px;
+    border-radius: 12px;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    font-weight: 670;
+    padding: 0 11px;
+    transition:
+        background 0.2s,
+        color 0.2s,
+        scale 0.2s var(--ease);
+}
+.links a svg:last-child,
+.projects li a svg:last-child {
+    margin-left: auto;
+    color: var(--muted);
+    transition:
+        transform 0.32s var(--ease),
+        color 0.25s;
+}
+.links a:hover,
+.projects li a:hover {
+    background: var(--hover);
+}
+.links a:hover svg:last-child,
+.projects li a:hover svg:last-child {
+    transform: translate(2px, -2px);
+    color: var(--red);
+}
+.social {
+    display: grid;
+    overflow: hidden;
+}
+.social span {
+    grid-area: 1/1;
+    transition:
+        transform 0.32s var(--ease),
+        opacity 0.26s;
+}
+.social span:last-child {
+    transform: translateY(105%);
+    opacity: 0;
+}
+.links a:is(:hover, :focus-visible) .social span:first-child {
+    transform: translateY(-105%);
+    opacity: 0;
+}
+.links a:is(:hover, :focus-visible) .social span:last-child {
+    transform: none;
+    opacity: 1;
+}
+.links .contact {
+    background: var(--ink);
+    color: var(--bg);
+    margin-top: 13px;
+    font-weight: 800;
+}
+.links .contact svg:last-child {
+    color: inherit;
+}
+.links .contact:hover {
+    background: #d92c1d;
+    color: white;
+}
+.links .contact:hover svg:last-child {
+    transform: translateX(3px);
+    color: inherit;
+}
+.tools {
+    justify-content: space-between;
+    padding-inline: 12px;
+    margin-top: -16px;
+}
+.clock {
+    font:
+        13px ui-monospace,
+        monospace;
+    color: var(--muted);
+    gap: 8px;
+}
+.clock time {
+    color: var(--secondary);
+}
+.close,
+.email button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+}
+main {
+    display: grid;
+    gap: 24px;
+    min-width: 0;
+    scroll-margin-top: 80px;
+}
+.intro {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(
+        110deg,
+        var(--panel) 40%,
+        color-mix(in srgb, var(--panel) 84%, #a52f18)
+    );
+    container-type: inline-size;
+}
+.sunset {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+}
+.sunset::before,
+.sunset::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.sunset::before {
+    inset: auto -7% -40% auto;
+    width: 51%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(120deg, #ff643e, #df1b12 72%);
+}
+.sunset::after {
+    background: radial-gradient(#ec64487a 1px, transparent 1.5px) 0 0 / 6px 6px;
+    mask-image: linear-gradient(118deg, transparent 48%, #000 78%, transparent);
+}
+.bio {
+    text-wrap: balance;
+    width: 57%;
+    padding: 4.6cqw 0 4.6cqw 5cqw;
+    color: var(--secondary);
+    font-size: clamp(15px, 2.07cqw, 18px);
+    line-height: 1.6;
+    letter-spacing: -0.012em;
+}
+.bio h1 {
+    position: relative;
+    width: max-content;
+    color: var(--ink);
+    font-size: 10.8cqw;
+    letter-spacing: -0.067em;
+    word-spacing: 0.092em;
+    line-height: 1;
+    font-weight: 800;
+    margin: 0 0 0.38em -0.04em;
+}
+.bio h1 span {
+    display: inline-block;
+    position: relative;
+}
+.bio h1 svg {
+    position: absolute;
+    top: 95%;
+    left: 0;
+    width: 110%;
+    overflow: visible;
+    fill: var(--red);
+    stroke: var(--red);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    transform: rotate(-2deg);
+    transform-origin: left;
+}
+.bio strong {
+    color: var(--ink);
+}
+.bio p + p {
+    margin-top: 0.7em;
+}
+.work-link {
+    width: max-content;
+    gap: 11px;
+    margin-top: 1.4em;
+    font-size: 15px;
+    color: var(--ink);
+    font-weight: 800;
+    padding: 9px 17px;
+    border-radius: 24px;
+    background: var(--hover);
+    border: 1px solid var(--line);
+    transition:
+        color 0.25s,
+        background 0.25s;
+}
+.work-link svg {
+    transition: transform 0.3s var(--ease);
+}
+.work-link:hover {
+    background: var(--ink);
+    color: var(--bg);
+}
+.work-link:hover svg {
+    transform: translateX(4px);
+}
+.portrait {
+    position: absolute;
+    right: 0;
+    width: 40%;
+    bottom: 0;
+    border-bottom-right-radius: var(--radius);
+    clip-path: inset(-50% -3% 0 -4% round 0 0 var(--radius) 0);
+    pointer-events: none;
+}
+.hugo {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 10px 22px #1a0b0526);
+}
+.signature {
+    position: absolute;
+    right: 3%;
+    bottom: 3.5%;
+    width: 23%;
+    height: auto;
+    transform: rotate(-7deg);
+}
+.sparks {
+    position: absolute;
+    top: 5%;
+    width: 100%;
+    fill: #ffd998;
+}
+.light .sparks {
+    fill: #e64825;
+}
+.interests {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+.scene,
+.photo {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: #111114;
+    container-type: inline-size;
+}
+.scene {
+    border-radius: var(--radius);
+    color: white;
+    aspect-ratio: 1.5;
+    display: flex;
+    align-items: end;
+    transition:
+        scale 0.28s var(--ease),
+        box-shadow 0.32s;
+}
+.art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    transition: transform 0.65s var(--ease);
+}
+.art > img,
+.photo > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(transparent 37%, #08091026 53%, #0a0a0be6 100%);
+    box-shadow: inset 0 0 0 1px #ffffff12;
+    border-radius: inherit;
+}
+.scene .scene-title {
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 1.2;
+    padding: 0 0 7% 7%;
+    font-size: clamp(24px, 8cqw, 34px);
+}
+.scene .expand,
+.close {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: white;
+    border-radius: 50%;
+    border: 1px solid #ffffff3b;
+    background: #11121480;
+    backdrop-filter: blur(12px);
+}
+.scene .expand {
+    right: 6%;
+    bottom: 9%;
+    width: 38px;
+    height: 38px;
+    transition:
+        transform 0.45s var(--ease),
+        background 0.25s,
+        color 0.25s;
+}
+@media (hover: hover) {
+    .scene:hover .art {
+        transform: scale(1.06);
+    }
+    .scene:hover .expand,
+    .close:hover {
+        transform: rotate(90deg);
+        background: white;
+        color: #141416;
+    }
+}
+.projects {
+    padding: 30px var(--pad) 16px;
+}
+.heading {
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.heading a {
+    font-size: 14px;
+    gap: 6px;
+    color: var(--secondary);
+    padding: 8px 0;
+}
+.heading a:hover {
+    color: var(--red);
+}
+.projects li + li {
+    border-top: 1px solid var(--line);
+}
+.projects li a {
+    padding: 16px;
+    margin: 0 -16px;
+    font-size: 16px;
+    gap: 20px;
+}
+.projects li a svg:first-child {
+    color: var(--muted);
+}
+.projects li a:hover svg:first-child {
+    color: var(--red);
+}
+.projects small {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 550;
+}
+.projects li a span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.projects small {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+dialog {
+    position: fixed;
+    padding: 0;
+    border: none;
+    color: var(--ink);
+    background: var(--panel);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 100px #0006;
+    width: min(560px, 92vw);
+    max-height: 92dvh;
+    overflow: clip;
+}
+.detail {
+    max-height: 92dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+}
+#aviation {
+    /* Fit the actual photograph before resorting to scrolling on short screens. */
+    width: min(780px, 94vw, max(590px, calc(56dvh * var(--photo-ratio, 1.5))));
+}
+#aviation .photo {
+    aspect-ratio: auto;
+    background: var(--field);
+}
+#aviation .photo img {
+    height: auto;
+    max-height: max(390px, 60dvh);
+    object-fit: contain;
+}
+#aviation .inside {
+    padding-block: clamp(20px, 3vh, 30px);
+}
+#aviation .inside p {
+    margin-top: 0.65em;
+}
+#credit {
+    display: inline-block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+#credit::after {
+    content: " ↗";
+}
+#credit:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+#plane-label {
+    display: block;
+    margin-top: 4px;
+    font-size: clamp(11px, 3.5cqw, 14px);
+    font-weight: 640;
+    letter-spacing: 0;
+}
+.aviation::before {
+    background: linear-gradient(transparent 34%, #08091026 51%, #0a0a0bea);
+}
+.close {
+    right: 15px;
+    top: 15px;
+    z-index: 1;
+    transition:
+        transform 0.4s var(--ease),
+        color 0.25s,
+        background 0.25s;
+}
+.photo {
+    aspect-ratio: 2;
+}
+.inside {
+    padding: var(--pad);
+}
+.inside p {
+    margin-top: 1em;
+    color: var(--secondary);
+}
+.inside p a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+dl {
+    margin-top: 1rem;
+}
+dl div {
+    display: grid;
+    grid-template-columns: 24% 1fr;
+    padding: 11px 0;
+    font-size: 15px;
+}
+dl div + div {
+    border-top: 1px solid var(--line);
+}
+dt {
+    color: var(--muted);
+}
+dd {
+    font-weight: 700;
+}
+#contact {
+    width: min(430px, 92vw);
+}
+.email {
+    justify-content: space-between;
+    background: var(--hover);
+    border-radius: 14px;
+    margin-top: 22px;
+    padding: 5px 6px 5px 15px;
+    font-weight: 700;
+}
+.email a {
+    gap: 8px;
+}
+.email button:hover {
+    background: var(--line);
+}
+output {
+    display: block;
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--secondary);
+}
+output:empty {
+    margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.returning) :is(.rail, .intro, .scene, .projects) {
+        animation: arrive 0.68s var(--ease) backwards;
+    }
+    html:not(.returning) .scene {
+        animation-delay: 0.09s;
+    }
+    html:not(.returning) .projects {
+        animation-delay: 0.15s;
+    }
+    html:not(.returning) .bio h1 svg {
+        animation: draw 0.5s 0.2s var(--ease) backwards;
+    }
+    .sparks {
+        animation: glint 4s ease-in-out infinite alternate;
+    }
+    @supports (animation-timeline: view()) {
+        .sunset::before {
+            animation: rise linear both;
+
+            animation-range: exit 0% exit 100%;
+        }
+        .intro .sunset::before {
+            animation-timeline: view();
+        }
+    }
+}
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+@keyframes draw {
+    from {
+        clip-path: inset(0 100% 0 -5%);
+    }
+    to {
+        clip-path: inset(0 -5% 0 -5%);
+    }
+}
+@keyframes rise {
+    to {
+        transform: translateY(-24%);
+    }
+}
+@keyframes glint {
+    to {
+        transform: translateY(-7px) scale(1.035);
+        opacity: 0.72;
+    }
+}
+@media (max-width: 1020px) {
+    .shell {
+        gap: 26px;
+        grid-template-columns: 215px minmax(0, 1fr);
+    }
+    .links {
+        padding: 20px 10px 12px;
+    }
+    .bio {
+        width: 57%;
+    }
+    .interests,
+    main {
+        gap: 16px;
+    }
+}
+@media (max-width: 800px) {
+    .shell {
+        display: flex;
+        flex-direction: column;
+        padding-top: 40px;
+        gap: 18px;
+    }
+    .rail,
+    main {
+        width: 100%;
+    }
+    .rail {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        position: static;
+    }
+    .links {
+        display: flex;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        align-items: center;
+        flex: 1;
+        justify-content: flex-end;
+    }
+    .links h2,
+    .links a span,
+    .links a svg:last-child,
+    .clock {
+        display: none;
+    }
+    .brand {
+        width: clamp(126px, 21vw, 154px);
+        margin: 0;
+    }
+    .cat {
+        width: 43%;
+        bottom: 86%;
+    }
+    .links a,
+    .links .contact {
+        justify-content: center;
+        width: 44px;
+        min-height: 44px;
+        margin: 0;
+    }
+    .tools {
+        padding: 0;
+        margin: 0;
+    }
+    .links .contact {
+        margin-left: 8px;
+    }
+}
+@media (max-width: 600px) {
+    :root {
+        --radius: 21px;
+        --pad: 22px;
+    }
+    .shell {
+        padding: 32px 0 24px;
+    }
+    .brand {
+        width: clamp(108px, 31vw, 144px);
+    }
+    .clock {
+        display: flex;
+        font-size: 11px;
+        gap: 5px;
+    }
+    .tools {
+        gap: 12px;
+    }
+    .links {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: space-between;
+    }
+    .links .contact {
+        margin-left: 0;
+    }
+    .links a,
+    .links .contact {
+        width: 14%;
+    }
+    .bio {
+        text-wrap: pretty;
+        padding: 25px 22px;
+        width: 100%;
+        font-size: 15px;
+    }
+    .bio h1 {
+        font-size: 15cqw;
+        margin-bottom: 20cqw;
+    }
+    .portrait {
+        width: 34%;
+        right: 1%;
+        bottom: auto;
+        top: -5cqw;
+        mask-image: linear-gradient(black 72%, transparent);
+    }
+    .sunset::before {
+        width: 50%;
+        right: -10%;
+        top: -1%;
+        mask-image: linear-gradient(black 35%, transparent 84%);
+    }
+    .sunset::after {
+        mask-image: radial-gradient(circle at 92% 5%, black, transparent 44%);
+    }
+    .signature {
+        bottom: 24%;
+        right: 5%;
+        width: 30%;
+    }
+    .work-link {
+        margin-top: 16px;
+    }
+    .interests {
+        gap: 12px;
+    }
+    .scene {
+        aspect-ratio: 0.97;
+    }
+    .scene .scene-title {
+        font-size: clamp(18px, 5vw, 25px);
+        padding: 0 0 9% 9%;
+    }
+    .scene .expand {
+        width: 30px;
+        height: 30px;
+        bottom: auto;
+        top: 10px;
+        right: 10px;
+    }
+    .scene .expand svg {
+        width: 16px;
+    }
+    .projects {
+        padding-top: 22px;
+        padding-bottom: 8px;
+    }
+    .projects li a {
+        gap: 12px;
+        padding: 14px 10px;
+        margin-inline: -10px;
+    }
+    .projects li a svg:first-child {
+        width: 18px;
+    }
+    .projects small {
+        font-size: 13px;
+    }
+    .heading a {
+        font-size: 12px;
+    }
+    dl div {
+        grid-template-columns: 30% 1fr;
+        font-size: 14px;
+    }
+}
+@view-transition {
+    navigation: auto;
+}
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+}
+@keyframes leave {
+    to {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.switching)::view-transition-old(root) {
+        animation: leave 0.16s both;
+    }
+    html:not(.switching)::view-transition-new(root) {
+        animation: enter 0.2s var(--ease) both;
+    }
+}

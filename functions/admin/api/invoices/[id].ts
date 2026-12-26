@@ -54,7 +54,7 @@ export const onRequestPut: PagesFunction<Env> = async (ctx) => {
         return jsonResponse({ ok: true, id });
     } catch (error) {
         if (isUniqueNumberError(error)) return jsonResponse({ error: "number already used" }, 409);
-        console.error("invoice update failed", error);
+        console.error("invoice update failed");
         return jsonResponse({ error: "update failed" }, 500);
     }
 };

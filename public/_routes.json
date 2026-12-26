@@ -3,10 +3,12 @@
     "include": ["/*"],
     "exclude": [
         "/_astro/*",
-        "/invoice/*",
+        "/ui/*",
         "/cdn-cgi/*",
         "/favicon.png",
         "/logo.png",
+        "/logo.svg",
+        "/sleeping-cat-elthen.png",
         "/hugo.png",
         "/signature.png",
         "/rat.png"

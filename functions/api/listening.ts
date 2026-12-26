@@ -1,4 +1,4 @@
-import { getCache } from "../_lib/cache";
+import { getCache } from "../_lib/cache.ts";
 
 type ListenEnv = {
     Z_LISTEN: KVNamespace;
@@ -23,59 +23,92 @@ interface Stored {
 }
 
 const CACHE = getCache();
+const LANYARD = "https://api.lanyard.rest/v1/users/1007939118925361212";
+const REFRESH_MS = 120_000;
 
-function cacheKey(request: Request): Request {
-    const url = new URL(request.url);
-    return new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+async function currentTrack(): Promise<Stored | null> {
+    try {
+        const res = await fetch(LANYARD, { signal: AbortSignal.timeout(4000) });
+        if (!res.ok) return null;
+        const { data } = (await res.json()) as { data?: Lanyard };
+        const track = data?.spotify;
+        if (
+            data?.listening_to_spotify !== true ||
+            typeof track?.song !== "string" ||
+            !track.song.trim() ||
+            typeof track.track_id !== "string" ||
+            !/^[a-z0-9]+$/i.test(track.track_id)
+        )
+            return null;
+
+        return {
+            song: track.song,
+            artist: typeof track.artist === "string" ? track.artist : "",
+            art:
+                typeof track.album_art_url === "string" &&
+                track.album_art_url.startsWith("https://")
+                    ? track.album_art_url
+                    : "",
+            id: track.track_id,
+            t: Date.now(),
+        };
+    } catch {
+        console.warn("listening: lanyard failed");
+        return null;
+    }
+}
+
+async function remember(store: KVNamespace, track: Stored) {
+    // A song on repeat should not keep the timestamp of its first play.
+    // Keep the last observation in one key, without writing on every poll.
+    try {
+        const previous = await store.get<Stored>("live", "json");
+        if (previous?.id !== track.id || track.t - previous.t >= REFRESH_MS) {
+            await store.put("live", JSON.stringify(track));
+        }
+    } catch {
+        console.warn("listening: could not save track");
+    }
+}
+
+async function lastTrack(store: KVNamespace) {
+    try {
+        // Older deployments moved the record to "last" when playback stopped.
+        return (
+            (await store.get<Stored>("live", "json")) ?? (await store.get<Stored>("last", "json"))
+        );
+    } catch {
+        console.warn("listening: could not load track");
+        return null;
+    }
 }
 
 export const onRequest: PagesFunction<ListenEnv> = async (ctx) => {
-    if (!["GET", "HEAD"].includes(ctx.request.method))
+    const { method, url } = ctx.request;
+    if (method !== "GET" && method !== "HEAD")
         return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-    const key = cacheKey(ctx.request);
-    if (ctx.request.method === "GET") {
-        const hit = await CACHE.match(key);
-        if (hit) return hit;
-    }
-    const res = await track(ctx);
-    if (ctx.request.method === "GET") ctx.waitUntil(CACHE.put(key, res.clone()));
-    return res;
-};
 
-async function track(ctx: EventContext<ListenEnv, string, unknown>) {
-    const heads = { "Cache-Control": "public, s-maxage=15" };
-    let stopped = false;
-    try {
-        const res = await fetch("https://api.lanyard.rest/v1/users/1007939118925361212");
-        if (res.ok) {
-            const body = (await res.json()) as { data?: Lanyard };
-            stopped = body.data?.listening_to_spotify === false;
-            const spotify = body?.data?.spotify;
-            if (body?.data?.listening_to_spotify && spotify) {
-                const live: Stored = {
-                    song: spotify.song ?? "",
-                    artist: spotify.artist ?? "",
-                    art: spotify.album_art_url ?? "",
-                    id: spotify.track_id ?? "",
-                    t: Date.now(),
-                };
-                const previous = await ctx.env.Z_LISTEN.get<Stored>("live", "json");
-                if (previous?.id !== live.id) {
-                    await ctx.env.Z_LISTEN.put("live", JSON.stringify(live));
-                }
-                return Response.json({ ...live, live: true }, { headers: heads });
-            }
-        }
-    } catch (error) {
-        console.warn("listening: lanyard failed", error);
+    const { origin, pathname } = new URL(url);
+    const key = new Request(origin + pathname);
+    let response = await CACHE.match(key);
+    if (!response) {
+        const current = await currentTrack();
+        if (current) ctx.waitUntil(remember(ctx.env.Z_LISTEN, current));
+        const track = current ?? (await lastTrack(ctx.env.Z_LISTEN));
+        response = Response.json(
+            {
+                song: track?.song,
+                artist: track?.artist,
+                art: track?.art,
+                id: track?.id,
+                t: track?.t,
+                live: !!current,
+            },
+            {
+                headers: { "Cache-Control": "public, s-maxage=15" },
+            },
+        );
+        ctx.waitUntil(CACHE.put(key, response.clone()));
     }
-    if (!stopped) return Response.json({}, { headers: heads });
-    const was = await ctx.env.Z_LISTEN.get<Stored>("live", "json");
-    if (was?.song) {
-        await ctx.env.Z_LISTEN.put("last", JSON.stringify(was));
-        await ctx.env.Z_LISTEN.delete("live");
-        return Response.json({ ...was, live: false }, { headers: heads });
-    }
-    const last = await ctx.env.Z_LISTEN.get<Stored>("last", "json");
-    return Response.json({ ...(last ?? {}), live: false }, { headers: heads });
-}
+    return method === "HEAD" ? new Response(null, { headers: response.headers }) : response;
+};

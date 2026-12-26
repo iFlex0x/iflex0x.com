@@ -10,16 +10,11 @@ export const CONFIG = {
 };
 
 export const SITE_URL = `https://${CONFIG.domain}`;
-export const INVOICE_URL = `https://${CONFIG.invoiceHost}`;
+const INVOICE_URL = `https://${CONFIG.invoiceHost}`;
 
-/**
- * Test deployments set TEST_HOST to their own hostname. Share links and CSRF
- * checks then stay on that host; every other request keeps the production
- * invoice host.
- */
-export function invoiceOrigin(env: { TEST_HOST?: string }, request: Request): string {
-    const host = env.TEST_HOST;
-    return host && new URL(request.url).hostname === host ? `https://${host}` : INVOICE_URL;
+export function invoiceOrigin(env: { ENVIRONMENT?: string }, request: Request): string {
+    const url = new URL(request.url);
+    return env.ENVIRONMENT === "dev" && url.hostname === "localhost" ? url.origin : INVOICE_URL;
 }
 
 export const LIMITS = {

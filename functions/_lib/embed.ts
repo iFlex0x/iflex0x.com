@@ -1,8 +1,4 @@
-import { CONFIG } from "./config";
-import { escapeHtml } from "./html";
-
 const ACCENT = 12976128;
-const IMAGE = "https://media.iflex0x.com/logo.png";
 const THUMB = "https://media.iflex0x.com/favicon.png";
 
 type Component = Record<string, unknown>;
@@ -48,41 +44,4 @@ export function siteEmbed(): string {
             text("-# iflex0x.com"),
         ]),
     );
-}
-
-export function invoiceEmbed(): string {
-    return script(
-        container([
-            section([text("## invoice"), text("a document from iflex0x.")], thumbnail(THUMB)),
-            separator(),
-            text("-# iflex0x.com"),
-        ]),
-    );
-}
-
-export function ogMeta(opts: { title: string; description: string; url: string }): string {
-    const tags = [
-        `<meta property="og:type" content="website">`,
-        `<meta property="og:site_name" content="${escapeHtml(CONFIG.domain)}">`,
-        `<meta property="og:title" content="${escapeHtml(opts.title)}">`,
-        `<meta property="og:description" content="${escapeHtml(opts.description)}">`,
-        `<meta property="og:url" content="${escapeHtml(opts.url)}">`,
-        `<meta property="og:image" content="${IMAGE}">`,
-        `<meta name="twitter:card" content="summary">`,
-        `<meta name="twitter:title" content="${escapeHtml(opts.title)}">`,
-        `<meta name="twitter:description" content="${escapeHtml(opts.description)}">`,
-        `<meta name="twitter:image" content="${IMAGE}">`,
-    ];
-    return tags.join("\n");
-}
-
-export function invoiceHead(url: string): string {
-    return [
-        ogMeta({
-            title: "invoice",
-            description: "a document from iflex0x.",
-            url,
-        }),
-        invoiceEmbed(),
-    ].join("\n");
 }

@@ -27,9 +27,7 @@ export const onRequest: PagesFunction<Env, string, AdminData> = async (ctx) => {
 
     ctx.data.email = access.email;
 
-    const url = new URL(ctx.request.url);
-    const local = ctx.env.ENVIRONMENT === "dev" && url.hostname === "localhost";
-    const csrf = checkCsrf(ctx.request, local ? url.origin : invoiceOrigin(ctx.env, ctx.request));
+    const csrf = checkCsrf(ctx.request, invoiceOrigin(ctx.env, ctx.request));
     if (!csrf.ok) {
         if (isApi(ctx.request)) return jsonResponse({ error: csrf.error }, 403);
         return forbiddenPage();

@@ -1,42 +1,23 @@
 import { CONFIG } from "./config";
 
-export type RouteDecision =
-    | { kind: "pass" }
-    | { kind: "not-found" }
-    | { kind: "robots" }
-    | { kind: "redirect"; host: string };
+const documentAssets = new Set([
+    "/invoice/site.css",
+    "/invoice/invoice.css",
+    "/invoice/invoice.js",
+]);
 
-function isInvoicePath(pathname: string): boolean {
-    return pathname.startsWith("/i/");
-}
-
-function isAdminPath(pathname: string): boolean {
-    return pathname === "/admin" || pathname.startsWith("/admin/");
-}
-
-export function decideRoute(hostname: string, pathname: string, testHost?: string): RouteDecision {
-    if (pathname.startsWith("/cdn-cgi/")) return { kind: "pass" };
-
-    if (hostname === "localhost" || hostname === "127.0.0.1") return { kind: "pass" };
-
-    if (testHost && hostname === testHost) return { kind: "pass" };
-
-    if (hostname.endsWith(".pages.dev")) {
-        const host =
-            isInvoicePath(pathname) || isAdminPath(pathname) ? CONFIG.invoiceHost : CONFIG.domain;
-        return { kind: "redirect", host };
+export function decideRoute(host: string, path: string) {
+    if (host === "localhost" || host === "127.0.0.1") return "pass";
+    if (path.includes("%") || path.includes("//")) return "missing";
+    const billing = /^\/(?:admin|i|invoice)(?:\/|$)/i.test(path);
+    if (host === CONFIG.invoiceHost) {
+        if (path === "/robots.txt") return "robots";
+        if (path.startsWith("/invoice/")) return documentAssets.has(path) ? "pass" : "missing";
+        if (path === "/admin" || path.startsWith("/admin/") || path.startsWith("/i/"))
+            return "pass";
+        return "missing";
     }
-
-    if (hostname === CONFIG.invoiceHost) {
-        if (pathname === "/robots.txt") return { kind: "robots" };
-        if (isInvoicePath(pathname) || isAdminPath(pathname)) return { kind: "pass" };
-        return { kind: "not-found" };
-    }
-
-    if (hostname === CONFIG.domain || hostname === `www.${CONFIG.domain}`) {
-        if (isInvoicePath(pathname) || isAdminPath(pathname)) return { kind: "not-found" };
-        return { kind: "pass" };
-    }
-
-    return { kind: "not-found" };
+    if (billing) return "missing";
+    if (host.endsWith(".pages.dev")) return "redirect";
+    return host === CONFIG.domain || host === `www.${CONFIG.domain}` ? "pass" : "missing";
 }

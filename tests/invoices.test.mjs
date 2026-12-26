@@ -18,7 +18,6 @@ const server = createTestHarness({
                     ACCESS_TEAM_DOMAIN: "https://example.invalid",
                     ACCESS_AUD: "local",
                     ADMIN_EMAIL: "demo@example.invalid",
-                    TEST_HOST: "iflex0x-test.pages.dev",
                 },
             },
         },
@@ -83,7 +82,7 @@ test("a shared invoice applies the discount before tax", async () => {
     const created = await create(invoice);
     assert.equal(created.status, 201);
     const { url } = await created.json();
-    // Share links use the public hostname even in development.
+    assert.equal(new URL(url).origin, origin);
     const page = await documentFor(url);
     assert.equal(page.status, 200);
     assert.equal(page.headers.get("Cache-Control"), "no-store");
@@ -96,21 +95,56 @@ test("a shared invoice applies the discount before tax", async () => {
     assert.match(html, /pay \$125\.00/);
 });
 
-test("a dedicated test host serves share links on its own origin and stays unindexed", async () => {
+test("billing stays on its own host and does not expose document URLs in metadata", async () => {
     const created = await create({ ...invoice, number: "TEST-HOST" });
-    const { url } = await created.json();
-    const token = new URL(url).pathname.split("/").pop();
-    const host = "https://iflex0x-test.pages.dev";
-    const page = await worker.fetch(`${host}/i/${token}`);
+    const path = new URL((await created.json()).url).pathname;
+    const host = "https://invoice.iflex0x.com";
+    const page = await worker.fetch(host + path);
     assert.equal(page.status, 200);
-    assert.equal(page.headers.get("X-Robots-Tag"), "noindex, nofollow");
-    const html = await page.text();
-    assert.match(html, new RegExp(`${host}/i/${token}`));
-    const stray = await worker.fetch(`https://preview.iflex0x.pages.dev/i/${token}`, {
-        redirect: "manual",
-    });
-    assert.equal(stray.status, 302);
-    assert.equal(stray.headers.get("Location"), `https://invoice.iflex0x.com/i/${token}`);
+    assert.match(page.headers.get("X-Robots-Tag"), /noindex/);
+    assert.match(page.headers.get("Cache-Control"), /no-store/);
+    assert.ok(!(await page.text()).includes(path));
+    for (const domain of ["iflex0x.com", "www.iflex0x.com", "preview.iflex0x.pages.dev"]) {
+        for (const route of [path, "/admin", "/invoice/admin.js", "/admin/api/templates"]) {
+            const blocked = await worker.fetch("https://" + domain + route, { redirect: "manual" });
+            assert.equal(blocked.status, 404);
+            assert.equal(blocked.headers.get("Location"), null);
+        }
+    }
+    for (const route of [
+        "/admin",
+        "/admin/api/templates",
+        "/admin/new",
+        "/admin/assets/admin.js",
+    ]) {
+        const response = await worker.fetch(host + route);
+        assert.equal(response.status, 403);
+        assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
+    }
+    assert.equal((await worker.fetch(host + "/invoice/admin.js")).status, 404);
+    assert.match(await (await worker.fetch(host + "/robots.txt")).text(), /Disallow: \//);
+});
+
+test("mutations require a same-origin JSON request and an admin header", async () => {
+    for (const change of [
+        { Origin: "https://example.org" },
+        { "Sec-Fetch-Site": "cross-site" },
+        { "X-Admin-Request": "" },
+        { "Content-Type": "application/jsonp" },
+    ]) {
+        const response = await worker.fetch(origin + "/admin/api/templates", {
+            method: "POST",
+            headers: {
+                Origin: origin,
+                "Sec-Fetch-Site": "same-origin",
+                "X-Admin-Request": "1",
+                "Content-Type": "application/json",
+                ...change,
+            },
+            body: "{}",
+        });
+        assert.equal(response.status, 403);
+    }
 });
 
 test("the invoice list separates payment history from link availability", async () => {
@@ -144,7 +178,7 @@ test("the invoice list separates payment history from link availability", async 
 });
 
 test("search narrows the outstanding balance without counting paid, void or zero invoices", async () => {
-    const { filterInvoices } = await import("../public/invoice/list.js");
+    const { filterInvoices } = await import("../public/admin/assets/list.js");
     const entries = [
         ["North Studio", "JUL-01", "overdue", 10501],
         ["North Studio", "JUL-02", "due", 1099],
@@ -176,7 +210,7 @@ test("a duplicate invoice number is rejected", async () => {
 });
 
 test("terms use calendar dates across leap years, DST and text-only date inputs", async () => {
-    const { addDaysIso, daysBetween, isDate } = await import("../public/invoice/dates.js");
+    const { addDaysIso, daysBetween, isDate } = await import("../public/admin/assets/dates.js");
     assert.equal(addDaysIso("2027-02-25", 14), "2027-03-11");
     assert.equal(addDaysIso("2028-02-28", 1), "2028-02-29");
     assert.equal(daysBetween("2027-03-27", "2027-03-29"), 2);
@@ -374,4 +408,19 @@ test("a repeat job starts with its own number and no link or payment", async () 
     assert.match(html, /value="Poster design"/);
     assert.doesNotMatch(html, /value="REPEAT"|data-revision=|data-action="open"/);
     assert.ok(!html.includes(url));
+});
+
+test("link state and sorting are independent of invoice balance", async () => {
+    const { filterInvoices } = await import("../public/admin/assets/list.js");
+    const entries = [
+        ["A", "paid", "live", 500],
+        ["B", "due", "revoked", 600],
+        ["C", "overdue", "revoked", 750],
+    ].map(([client, status, link, cents]) => ({ client, number: client, status, link, cents }));
+    const result = filterInvoices(entries, "", "unpaid", "revoked", "amount");
+    assert.deepEqual(
+        result.rows.map((x) => x.client),
+        ["C", "B"],
+    );
+    assert.equal(result.outstanding, 1350n);
 });

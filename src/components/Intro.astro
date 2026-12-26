@@ -1,0 +1,138 @@
+---
+import Icon from "./Icon.astro";
+---
+
+<section class="intro panel" aria-labelledby="hello">
+    <div class="sunset" aria-hidden="true"></div>
+    <div class="bio">
+        <h1 id="hello">
+            i’m{" "}
+            <span>
+                iflex
+                <svg viewBox="0 0 200 24" aria-hidden="true">
+                    <path d="M3 20Q84 -1 193 7Q105 6 29 21" />
+                </svg>
+            </span>
+        </h1>
+        <p>
+            i manage content for <strong>YouTube creators</strong>, from thumbnails to the final
+            edit.
+        </p>
+        <p>
+            i run the official <strong>A Plague Tale</strong> community for Focus Entertainment.
+        </p>
+        <a class="work-link" href="/work/">
+            my work <Icon name="arrow" size={17} />
+        </a>
+    </div>
+    <div class="portrait">
+        <svg viewBox="0 0 305 320" class="sparks" aria-hidden="true">
+            <path d="M56 50q3 18 16 20-13 2-16 19-2-17-15-19 13-2 15-20M251 25q1 13 10 14-9 2-10 14-2-12-11-14 9-1 11-14M276 64q1 8 8 10-7 1-8 10-2-9-8-10 6-2 8-10" />
+        </svg>
+        <img
+            class="hugo"
+            src="/hugo.png"
+            width="488"
+            height="639"
+            fetchpriority="high"
+            alt="Hugo reaching out for a high five"
+        />
+        <img
+            class="signature"
+            src="/signature.png"
+            width="120"
+            height="56"
+            alt="neptunicsunset’s signature"
+        />
+        {[0, 1].map((side) => (
+            <button type="button" class="palm" aria-label="High five Hugo" tabindex={side ? -1 : 0}>
+                <svg
+                    aria-hidden="true"
+                    viewBox="-50 -50 100 100"
+                    stroke="#ffe0a2"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                >
+                    {Array.from({ length: 9 }, (_, i) => (
+                        <path transform={`rotate(${i * 40})`} d="M0 30v12" />
+                    ))}
+                </svg>
+            </button>
+        ))}
+    </div>
+</section>
+<style>
+    .palm {
+        position: absolute;
+        /* Palm centres in the 488 × 639 artwork are (110, 300) and (378, 300). */
+        top: 46.95%;
+        left: 22.54%;
+        translate: -50% -50%;
+        width: max(36px, 26%);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        pointer-events: auto;
+        cursor: grab;
+        border-radius: 50%;
+    }
+    .palm:last-child {
+        left: 77.46%;
+    }
+    .palm:active {
+        cursor: grabbing;
+    }
+    .palm::after {
+        content: "";
+        width: 36%;
+        aspect-ratio: 1;
+        background: #ff4533;
+        clip-path: polygon(
+            50% 93%,
+            7% 50%,
+            1% 35%,
+            3% 21%,
+            13% 10%,
+            25% 6%,
+            39% 10%,
+            50% 21%,
+            61% 10%,
+            75% 6%,
+            87% 10%,
+            97% 21%,
+            99% 35%,
+            93% 50%
+        );
+
+        display: block;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+    .palm:is(:hover, :active)::after,
+    .palm:focus-visible::after {
+        opacity: 1;
+    }
+    .palm svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        opacity: 0;
+    }
+</style>
+<script>
+    document.querySelectorAll<HTMLButtonElement>(".palm").forEach((palm) => {
+        const flash = palm.querySelector("svg")!;
+        palm.onclick = () => {
+            const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            flash.animate(
+                [
+                    { opacity: 1, transform: still ? "none" : "scale(.55)" },
+                    { opacity: 0, transform: still ? "none" : "scale(1.75)" },
+                ],
+                { duration: 460, easing: "ease-out" },
+            );
+        };
+    });
+</script>

@@ -14,12 +14,13 @@ export const onRequestGet: PagesFunction<Env, string, AdminData> = async (ctx) =
             nonce,
             today: todayIso(),
             email: ctx.data.email,
+            demo: ctx.env.ENVIRONMENT === "dev" && ctx.env.DEMO === "1",
             origin: invoiceOrigin(ctx.env, ctx.request),
         });
 
         return htmlResponse(html, { kind: "admin", nonce });
-    } catch (error) {
-        console.error("admin list failed", error);
+    } catch {
+        console.error("admin list failed");
         return serverErrorPage();
     }
 };

@@ -19,8 +19,8 @@ export const onRequestGet: PagesFunction<Env, string, AdminData> = async (ctx) =
         });
 
         return htmlResponse(html, { kind: "admin", nonce });
-    } catch (error) {
-        console.error("admin detail failed", error);
+    } catch {
+        console.error("admin detail failed");
         return serverErrorPage();
     }
 };

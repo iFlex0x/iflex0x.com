@@ -46,8 +46,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
                 ? { ok: true, url: `${invoiceOrigin(ctx.env, ctx.request)}/i/${token}` }
                 : { ok: true },
         );
-    } catch (error) {
-        console.error("invoice action failed", error);
+    } catch {
+        console.error("invoice action failed");
         return jsonResponse({ error: "action failed" }, 500);
     }
 };

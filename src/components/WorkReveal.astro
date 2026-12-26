@@ -1,0 +1,207 @@
+---
+import Icon from "./Icon.astro";
+---
+
+<div class="reveal">
+    <a href="/work/" aria-label="Explore my work">
+        <div class="posters" aria-hidden="true">
+            <div class="sophia"></div>
+            <div class="shelby"></div>
+        </div>
+        <div class="invitation">
+            <h2>my work</h2>
+            <span>
+                open gallery <Icon name="arrow" size={18} />
+            </span>
+        </div>
+    </a>
+</div>
+<style>
+    .reveal {
+        margin-bottom: 90px;
+        --height: clamp(320px, 60svh, 720px);
+    }
+    a {
+        position: relative;
+        display: grid;
+        place-items: center;
+        isolation: isolate;
+        width: 100%;
+        height: var(--height);
+        overflow: clip;
+        color: #fdfaf5;
+    }
+    a:active {
+        scale: 1;
+    }
+    a:focus-visible {
+        outline-offset: -5px;
+    }
+    .posters,
+    .posters div,
+    .posters::after {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+    }
+    .posters {
+        isolation: isolate;
+        background: #120f11;
+    }
+    .sophia {
+        width: 64%;
+        background: url("/work/fierce.jpg") 52% 45% / 148% auto no-repeat;
+    }
+    .posters .shelby {
+        left: auto;
+        width: 60%;
+        background: url("/work/shelby.jpg") 36% 30% / 140% auto no-repeat;
+        clip-path: polygon(25% 0, 100% 0, 100% 100%, 0 100%);
+    }
+    .posters::after {
+        content: "";
+        background:
+            linear-gradient(100deg, #04030315, #0c0a0bc4 49%, #07070c2b),
+            linear-gradient(transparent 50%, #09090a6e);
+    }
+    .invitation {
+        text-align: center;
+    }
+    h2 {
+        font:
+            400 clamp(72px, 10vw, 180px)/1 Anton,
+            sans-serif;
+        transform: skewX(-7deg);
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+    }
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 13px;
+        border: 1px solid #fff9;
+        border-radius: 30px;
+        margin-top: 28px;
+        padding: 11px 23px;
+        font-weight: 750;
+        transition:
+            background 0.25s,
+            color 0.25s;
+    }
+    a:hover span {
+        background: var(--ink);
+        color: var(--bg);
+    }
+    @media (max-aspect-ratio: 1/1) {
+        .invitation {
+            align-self: end;
+            padding-bottom: 6%;
+        }
+        .invitation h2 {
+            font-size: clamp(50px, 12vw, 100px);
+        }
+        .invitation span {
+            margin-top: 14px;
+        }
+        .posters::after {
+            background: linear-gradient(transparent, #09090ae0);
+        }
+        .reveal {
+            --height: clamp(280px, 90vw, 55svh);
+        }
+        .sophia {
+            background-size: 204% auto;
+            background-position: 38% 43%;
+        }
+        .posters .shelby {
+            background-size: 228% auto;
+        }
+    }
+    @media (max-width: 350px) {
+        .reveal {
+            --height: 86vw;
+        }
+    }
+    /* The logo is the window into the posters. The link stays active through the
+       entire reveal, including on browsers without scroll-driven animation. */
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+            .reveal {
+                view-timeline: --reel;
+                height: calc(var(--height) + 35svh);
+            }
+            a {
+                position: sticky;
+                top: calc((100svh - var(--height)) / 2);
+            }
+            .posters {
+                mask: url(/logo.svg) center center / 50% auto no-repeat;
+                animation: open linear both;
+                animation-range: entry 56% cover 54%;
+            }
+            .invitation {
+                animation: lift linear both;
+                animation-range: cover 40% cover 53%;
+            }
+            .posters::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: url(/logo.svg) center / min(68vw, 66svh) auto no-repeat;
+                z-index: 1;
+                /* Keep the coloured face registered to the stencil until the artwork takes over. */
+                animation:
+                    open linear both,
+                    illuminate linear both;
+                animation-range:
+                    entry 56% cover 54%,
+                    entry 54% cover 36%;
+            }
+            .posters::before,
+            .invitation,
+            .posters {
+                animation-timeline: --reel;
+            }
+            a:focus-visible .posters::before {
+                display: none;
+            }
+            a:focus-visible .posters,
+            a:focus-visible .invitation {
+                animation: none;
+                mask: none;
+            }
+        }
+    }
+    @keyframes illuminate {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+    @keyframes open {
+        0% {
+            mask-size: min(68vw, 66svh) auto;
+            background-size: min(68vw, 66svh) auto;
+        }
+        30% {
+            mask-size: 78vmax auto;
+            background-size: 78vmax auto;
+        }
+        75% {
+            mask-size: 320vmax auto;
+            background-size: 320vmax auto;
+        }
+        100% {
+            mask-size: 860vmax auto;
+            background-size: 860vmax auto;
+        }
+    }
+    @keyframes lift {
+        from {
+            opacity: 0;
+            transform: translateY(45px) scale(0.86);
+        }
+    }
+</style>

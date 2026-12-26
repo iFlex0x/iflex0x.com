@@ -1,3 +1,4 @@
+import { confirmChange } from "./confirm.js";
 import { setupEditor } from "./editor.js";
 import { setupList } from "./list.js";
 
@@ -6,19 +7,12 @@ const revision = document.getElementById("main").dataset.revision;
 const form = document.getElementById("invoice-form");
 const filters = document.getElementById("filters");
 if (filters) setupList(filters);
-const clock = document.getElementById("Z_Zulu");
 const copyDialog = document.getElementById("copy-dialog");
 copyDialog?.addEventListener("close", () => {
     copyDialog.querySelector("input").value = "";
 });
 let busy = false;
 let hasEdits = () => false;
-
-function tick() {
-    if (clock) clock.textContent = new Date().toISOString().slice(11, 19) + "z";
-}
-tick();
-setInterval(tick, 1000);
 
 function say(text) {
     message.textContent = text;
@@ -95,10 +89,11 @@ if (form) {
 }
 
 const confirmations = {
-    void: "void this invoice? the client can still read it until the link expires.",
-    open: "reopen this paid invoice? the client will be able to pay again.",
-    revoke: "disable the client's link?",
-    rotate: "replace this link? the old one will stop working immediately.",
+    paid: "Only mark this paid after you receive the payment. Your client will see a receipt.",
+    void: "Your client can still read the invoice until the link expires. Payment will be disabled.",
+    open: "The client will be able to pay this invoice again.",
+    revoke: "The current link will stop working for your client.",
+    rotate: "The old link will stop working immediately. Share the replacement with your client.",
 };
 
 document.querySelectorAll("[data-action]").forEach((button) =>
@@ -106,7 +101,11 @@ document.querySelectorAll("[data-action]").forEach((button) =>
         if (busy) return;
         if (hasEdits()) return say("save your changes first");
         const action = button.dataset.action;
-        if (confirmations[action] && !confirm(confirmations[action])) return;
+        if (
+            confirmations[action] &&
+            !(await confirmChange(button.textContent, confirmations[action]))
+        )
+            return;
         lock(true);
         try {
             const id = document.getElementById("sharing").dataset.id;

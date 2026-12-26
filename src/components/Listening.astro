@@ -1,0 +1,184 @@
+---
+import Icon from "./Icon.astro";
+const levels = [
+    8, 15, 21, 11, 26, 39, 22, 17, 30, 56, 33, 21, 42, 24, 14, 18, 38, 27, 12, 18, 9, 16, 32, 44,
+    18, 28, 14, 22, 37, 16, 10, 14, 7,
+];
+---
+
+<section class="music panel" aria-label="Spotify">
+    <a id="listening">
+        <span class="cover">
+            <Icon name="audio" size={30} />
+            <img width="82" height="82" referrerpolicy="no-referrer" alt="" hidden />
+        </span>
+        <span class="track" aria-live="polite" aria-atomic="true">
+            <small>listening</small>
+            <strong>Spotify</strong>
+            <span>my latest track</span>
+        </span>
+        <span class="wave" aria-hidden="true">
+            {levels.map((n, i) => (
+                <i style={`height:${n}px;animation-delay:-${(i * 0.37) % 1.1}s`}></i>
+            ))}
+        </span>
+        <span class="open" aria-hidden="true">
+            <Icon name="out" size={20} />
+        </span>
+    </a>
+    <button id="retry" type="button" hidden>
+        retry
+    </button>
+    <noscript>Enable JavaScript to see my latest track.</noscript>
+</section>
+<style>
+    .music {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        color: var(--ink);
+        background:
+            radial-gradient(
+                ellipse at 87% 130%,
+                color-mix(in srgb, var(--red) 16%, transparent),
+                transparent 58%
+            ),
+            var(--panel);
+    }
+    #listening {
+        padding: 20px clamp(16px, 2vw, 28px);
+        gap: clamp(14px, 2vw, 24px);
+        display: flex;
+        align-items: center;
+        cursor: default;
+    }
+    #listening[href] {
+        cursor: pointer;
+    }
+    #listening:focus-visible {
+        outline-offset: -4px;
+    }
+    .cover,
+    .open {
+        flex: none;
+        display: grid;
+        place-items: center;
+    }
+    .cover {
+        background: repeating-radial-gradient(#ffffff08 0 2px, transparent 3px 5px), #111113;
+        position: relative;
+        width: clamp(60px, 8vw, 82px);
+        aspect-ratio: 1;
+        border-radius: 14px;
+        color: #ff5a48;
+        box-shadow: 0 6px 15px #0002;
+        overflow: hidden;
+    }
+    .cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        inset: 0;
+    }
+    .track {
+        min-width: 0;
+        flex: 1;
+    }
+    .track > * {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .track small {
+        font-size: 12px;
+        font-weight: 750;
+        color: var(--muted);
+    }
+    .track strong {
+        font-size: clamp(18px, 1.7vw, 24px);
+        letter-spacing: -0.04em;
+        line-height: 1.35;
+        margin: 2px 0;
+    }
+    .track span {
+        font-size: 14px;
+        color: var(--secondary);
+    }
+    .wave {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        color: var(--red);
+    }
+    .wave i {
+        width: 3px;
+        background: currentColor;
+        border-radius: 5px;
+    }
+    [data-live="true"] small {
+        color: var(--red);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        [data-live="true"] .wave i {
+            animation: pulse 1.1s ease-in-out infinite alternate;
+        }
+    }
+    @keyframes pulse {
+        from {
+            transform: scaleY(0.32);
+        }
+        to {
+            transform: scaleY(1);
+        }
+    }
+    .open {
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        transition:
+            background 0.2s,
+            color 0.2s;
+    }
+    #listening[href]:hover .open {
+        background: var(--ink);
+        color: var(--bg);
+    }
+    #listening:not([href]) .open {
+        visibility: hidden;
+    }
+    #listening:not([href]) .wave {
+        opacity: 0.35;
+    }
+    button {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        translate: 0 -50%;
+        font-weight: 750;
+        font-size: 14px;
+        padding: 10px;
+    }
+    @media (max-width: 1000px) {
+        .wave i:nth-child(n + 18) {
+            display: none;
+        }
+    }
+    @media (max-width: 600px) {
+        .wave {
+            display: none;
+        }
+        #listening {
+            padding-block: 16px;
+        }
+        .track span {
+            font-size: 13px;
+        }
+        .open {
+            width: 32px;
+            height: 32px;
+        }
+    }
+</style>

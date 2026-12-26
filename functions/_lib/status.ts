@@ -1,8 +1,8 @@
 import { isExpired, isOverdue } from "./dates";
 
 export type StoredStatus = "open" | "paid" | "void";
-export type ShownStatus = "due" | "overdue" | "paid" | "void" | "no balance";
-export type LinkState = "live" | "expired" | "revoked";
+type ShownStatus = "due" | "overdue" | "paid" | "void" | "no balance";
+type LinkState = "live" | "expired" | "revoked";
 
 export function linkState(
     row: { expires_on: string; revoked_at: string | null },

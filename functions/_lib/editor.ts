@@ -1,3 +1,4 @@
+import { chip } from "./ui";
 import { LIMITS } from "./config";
 import { addDaysIso, daysBetween } from "./dates";
 import { parseBody, parseLines, type Client } from "./db";
@@ -22,7 +23,9 @@ function itemRow(item?: ItemInput): string {
         <label><span>qty</span><input name="qty" aria-label="quantity" inputmode="decimal" required value="${item ? formatNumber(item.qtyHundredths) : "1"}"></label>
         <label><span>rate ($)</span><input name="rate" aria-label="rate in dollars" inputmode="decimal" required placeholder="0.00" value="${item ? (item.rateCents / 100).toFixed(2) : ""}"></label>
         <output aria-label="line amount"></output>
-        <button type="button" data-remove aria-label="remove item">&times;</button>
+        <div class="item-tools">
+        <button type="button" data-clone aria-label="duplicate item" title="Duplicate item"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16H3V5a2 2 0 0 1 2-2h11v2"/></svg></button>
+        <button type="button" data-remove aria-label="remove item" title="Remove item">&times;</button></div>
     </div>`;
 }
 
@@ -55,7 +58,7 @@ export function renderEditor({
                 <span class="hint" id="template-status" role="status"></span>
             </div>
             <div class="paper">
-                <div class="parties">
+                ${chip("user", "client &amp; terms")}<div class="parties">
                     <div>
                         <div class="section-label"><label for="client">bill to</label>${clientPicker(clients)}</div>
                         <input id="client" name="clientName" placeholder="client or company" required maxlength="${LIMITS.clientName}" value="${escapeHtml(source?.client_name ?? "")}">
@@ -75,7 +78,7 @@ export function renderEditor({
                         </div>
                     </div>
                 </div>
-                <div class="services">
+                <div class="services">${chip("list", "line items")}
                     <div class="service columns" aria-hidden="true"><span>work</span><span>qty</span><span>rate ($)</span><span>amount</span></div>
                     <div id="items">${body ? body.items.map(itemRow).join("") : itemRow()}</div>
                     <template id="item-template">${itemRow()}</template>
@@ -101,6 +104,7 @@ export function renderEditor({
             </div>
             <div class="save-bar">
                 <div><span>total · USD</span><output id="total" aria-live="polite"></output></div>
+                <span id="changes" role="status"></span>
                 <button class="btn-secondary" type="button" id="preview">preview</button>
                 <button class="btn" type="submit">${editing ? "save changes" : "create invoice"}</button>
             </div>

@@ -62,6 +62,9 @@ export function setupEditor(form, { request, say, save }) {
         const lines = [];
         list.forEach((row, index) => {
             const remove = row.querySelector("[data-remove]");
+            const clone = row.querySelector("[data-clone]");
+            clone.disabled = list.length >= limits.items;
+            clone.setAttribute("aria-label", `duplicate item ${index + 1}`);
             remove.disabled = list.length === 1;
             remove.setAttribute("aria-label", `remove item ${index + 1}`);
             const title = field(row, "title");
@@ -115,6 +118,8 @@ export function setupEditor(form, { request, say, save }) {
                 ? `use up to ${limits.clientLines} lines with ${limits.clientLine} characters each`
                 : "",
         );
+        document.getElementById("changes").textContent =
+            JSON.stringify(values()) === original ? "" : "unsaved changes";
         const interval = due ? String(daysBetween(issued, due)) : "";
         form.querySelectorAll("[data-days]").forEach((button) =>
             button.setAttribute("aria-pressed", String(button.dataset.days === interval)),
@@ -141,11 +146,16 @@ export function setupEditor(form, { request, say, save }) {
         field(row, "title").focus();
     };
     items.onclick = (event) => {
-        const button = event.target.closest("[data-remove]");
+        const button = event.target.closest("[data-remove], [data-clone]");
         if (!button || button.disabled) return;
         const row = button.closest("[data-item]");
-        const next = row.nextElementSibling ?? row.previousElementSibling;
-        row.remove();
+        let next = row.nextElementSibling ?? row.previousElementSibling;
+        if (button.hasAttribute("data-clone")) {
+            next = append();
+            for (const key of ["title", "desc", "rate", "qty"])
+                field(next, key).value = field(row, key).value;
+            row.after(next);
+        } else row.remove();
         changed();
         update();
         field(next, "title").focus();

@@ -19,8 +19,8 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
         const nonce = makeNonce();
         const html = renderAdminNew({ nonce, defaultNumber, today, clients, source });
         return htmlResponse(html, { kind: "admin", nonce });
-    } catch (error) {
-        console.error("new invoice failed", error);
+    } catch {
+        console.error("new invoice failed");
         return serverErrorPage();
     }
 };

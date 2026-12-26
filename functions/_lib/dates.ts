@@ -1,5 +1,5 @@
 import { CONFIG } from "./config";
-export { addDaysIso, daysBetween, isDate } from "../../public/invoice/dates.js";
+export { addDaysIso, daysBetween, isDate } from "../../public/admin/assets/dates.js";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 

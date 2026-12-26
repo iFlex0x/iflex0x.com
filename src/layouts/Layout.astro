@@ -1,177 +1,76 @@
 ---
 import "../styles/global.css";
-import "@fontsource/atkinson-hyperlegible/400.css";
-import "@fontsource/atkinson-hyperlegible/700.css";
+import { PREPAINT } from "../../functions/_lib/theme";
+import Fonts from "../components/Fonts.astro";
 import { CONFIG } from "../../functions/_lib/config";
 import { siteEmbed } from "../../functions/_lib/embed";
+import Icon from "../components/Icon.astro";
+import Companion from "../components/Z_Companion.astro";
 
 export interface Props {
     title: string;
     description: string;
     embed?: boolean;
+    roam?: boolean;
 }
-const { title, description, embed = false } = Astro.props;
-const Z_Year = new Date().getFullYear();
+const { title, description, embed = false, roam = false } = Astro.props;
+const preview = new URL("/logo.png", Astro.site);
 ---
 
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="generator" content={Astro.generator} />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="author" content="iFlex0x" />
         <meta name="description" content={description} />
-        <meta name="theme-color" content="#070707" />
-        <link rel="icon" href="https://media.iflex0x.com/favicon.png" />
-        <link rel="preconnect" href="https://media.iflex0x.com" />
+        <meta name="theme-color" content="#0a0a0b" />
+        <Fonts />
+        <script is:inline set:html={PREPAINT}></script>
+        <script is:inline defer src="/ui/controls.js"></script>
+        <link rel="prefetch" href="/work/" as="document" />
+        <link rel="icon" href="/favicon.png" />
         <title>{title}</title>
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="iflex0x.com" />
+        <meta property="og:site_name" content={CONFIG.domain} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={Astro.url} />
-        <meta property="og:image" content="https://media.iflex0x.com/logo.png" />
+        <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+        <meta property="og:image" content={preview} />
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:image" content="https://media.iflex0x.com/logo.png" />
+        <meta name="twitter:image" content={preview} />
         {embed && <Fragment set:html={siteEmbed()} />}
         <meta name="darkreader-lock" />
-        <meta name="color-scheme" content="dark light" />
         <script is:inline>
+            window.addEventListener("pagereveal", (event) => {
+                if (event.viewTransition) document.documentElement.classList.add("returning");
+            });
             try {
-                var Z_T = localStorage.getItem("Z_Theme");
-                if (!Z_T)
-                    Z_T = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-                if (Z_T === "light") document.documentElement.classList.add("Z_Light");
-            } catch (Z_E) {}
-            document.addEventListener(
-                "error",
-                (Z_E) => {
-                    const Z_Img = Z_E.target;
-                    if (Z_Img && Z_Img.tagName === "IMG" && Z_Img.dataset.fallback) {
-                        Z_Img.onerror = null;
-                        Z_Img.src = Z_Img.dataset.fallback;
-                    }
-                },
-                true,
-            );
+                if (Date.now() - Number(sessionStorage.getItem("from-work")) < 15000)
+                    document.documentElement.classList.add("returning");
+                sessionStorage.removeItem("from-work");
+            } catch {}
         </script>
-        <slot name="head" />
     </head>
     <body>
         <a class="skip" href="#main">
             Skip to content
         </a>
         <slot />
-        <footer>
-            <div class="foot-row">
-                <span>iflex0x</span>
-                <a href="https://github.com/iFlex0x/iflex0x.com" rel="noopener noreferrer">
-                    source
+        <footer class="wrap">
+            <div>
+                <a href="https://github.com/iFlex0x/iflex0x.com">
+                    <Icon name="code" size={16} /> source
                 </a>
                 <a href={`mailto:${CONFIG.email}`}>mail</a>
-                <span class="Z_Zulu" id="Z_Zulu">
-                    --:--:--
-                </span>
+                <span>© {new Date().getFullYear()} iflex0x</span>
             </div>
-            <div class="foot-theme">
-                <button
-                    class="Z_Theme"
-                    id="Z_Theme"
-                    type="button"
-                    aria-pressed="false"
-                    aria-label="light mode"
-                >
-                    <svg
-                        class="Z_Moon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                        focusable="false"
-                    >
-                        <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-                    </svg>
-                    <svg
-                        class="Z_Sun"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                        focusable="false"
-                    >
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2" />
-                        <path d="M12 20v2" />
-                        <path d="m4.93 4.93 1.41 1.41" />
-                        <path d="m17.66 17.66 1.41 1.41" />
-                        <path d="M2 12h2" />
-                        <path d="M20 12h2" />
-                        <path d="m6.34 17.66-1.41 1.41" />
-                        <path d="m19.07 4.93-1.41 1.41" />
-                    </svg>
-                </button>
-            </div>
-            <!-- Spaces are explicit expressions: Astro's HTML compression
-                 strips authored whitespace between text and inline elements. -->
-            <p class="credits">
-                {"inspired by "}
-                <a href="https://iamw.ing/" rel="noopener noreferrer">
-                    iamw.ing
-                </a>
-                {", "}
-                <a href="https://bignut.zip/" rel="noopener noreferrer">
-                    bignut.zip
-                </a>
-                {", hugo drawn by "}
-                <a href="https://www.instagram.com/neptunicsunset/" rel="noopener noreferrer">
-                    neptunicsunset
-                </a>
-                {"."}
+            <p>
+                inspired by <a href="https://iamw.ing/">iamw.ing</a> and{" "}
+                <a href="https://bignut.zip/">bignut.zip</a>. hugo drawn by{" "}
+                <a href="https://www.instagram.com/neptunicsunset/">neptunicsunset</a>.
             </p>
-            <p class="copyright">© {Z_Year} iflex0x</p>
         </footer>
-        <script>
-            const Z_Zulu = document.getElementById("Z_Zulu");
-            function Z_Clock() {
-                if (!Z_Zulu) return;
-                const Z_D = new Date();
-                const Z_P = (Z_N: number) => String(Z_N).padStart(2, "0");
-                Z_Zulu.textContent = `${Z_P(Z_D.getUTCHours())}:${Z_P(Z_D.getUTCMinutes())}:${Z_P(Z_D.getUTCSeconds())}z`;
-            }
-            Z_Clock();
-            window.setInterval(Z_Clock, 1000);
-            const Z_Mq = window.matchMedia("(prefers-color-scheme: light)");
-            function Z_Mode(Z_T: string) {
-                document.documentElement.classList.toggle("Z_Light", Z_T === "light");
-                const Z_B = document.getElementById("Z_Theme");
-                if (Z_B) {
-                    Z_B.setAttribute("aria-pressed", String(Z_T === "light"));
-                }
-                const Z_M = document.querySelector('meta[name="theme-color"]');
-                if (Z_M) Z_M.setAttribute("content", Z_T === "light" ? "#e4ddcc" : "#070707");
-            }
-            Z_Mode(document.documentElement.classList.contains("Z_Light") ? "light" : "dark");
-            Z_Mq.addEventListener("change", (Z_E) => {
-                try {
-                    if (!localStorage.getItem("Z_Theme")) Z_Mode(Z_E.matches ? "light" : "dark");
-                } catch {}
-            });
-            document.getElementById("Z_Theme")?.addEventListener("click", () => {
-                const Z_Next = document.documentElement.classList.contains("Z_Light")
-                    ? "dark"
-                    : "light";
-                try {
-                    localStorage.setItem("Z_Theme", Z_Next);
-                } catch {}
-                Z_Mode(Z_Next);
-            });
-        </script>
+        <Companion mode={roam ? "roam" : "patrol"} />
     </body>
 </html>

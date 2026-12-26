@@ -1,723 +1,128 @@
 :root {
-    --Z_Max: 1120px;
-    --Z_Bg: #070707;
-    --Z_Card: #101010;
-    --Z_Ink: #ffffff;
-    --Z_Mute: #9a9a9a;
-    --Z_Line: #1a1a1a;
-    --Z_Accent: #c60000;
-    --Z_Link: #ff4d4d;
-    /* one motion signature for the whole site.
-       hovers 0.25s, scenes 0.5s, the entrance 0.7s. */
-    --Z_Ease: cubic-bezier(0.32, 0.72, 0, 1);
+    background: var(--bg);
+    color: var(--ink);
+    scroll-behavior: smooth;
 }
-
-body {
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
     margin: 0;
+}
+body {
     position: relative;
-    background-color: var(--Z_Bg);
-    color: var(--Z_Ink);
-    font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
-    line-height: 1.6;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
 }
-
-html.Z_Light {
-    --Z_Bg: #e4ddcc;
-    --Z_Card: #f1ebdb;
-    --Z_Ink: #1c1813;
-    --Z_Mute: #5f5547;
-    --Z_Line: #d3c9b2;
-    --Z_Accent: #a30000;
-    --Z_Link: #a30000;
-    color-scheme: light;
+ul {
+    padding: 0;
+    list-style: none;
 }
-
-html.Z_Light .rail img {
-    filter: drop-shadow(0 4px 10px rgba(28, 24, 19, 0.8));
+button,
+a {
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
-
-html.Z_Light .about .chip {
-    color: #ffffff;
+button {
+    border: none;
+    padding: 0;
+    background: none;
 }
-
-::selection {
-    background-color: var(--Z_Accent);
-    color: #ffffff;
+button:active,
+a:active {
+    scale: 0.975;
 }
-
-body,
-.card,
-.chip,
-.Z_Theme {
-    transition:
-        background-color 0.5s var(--Z_Ease),
-        color 0.5s var(--Z_Ease),
-        border-color 0.5s var(--Z_Ease);
-}
-
-html.Z_Light .Z_Theme {
-    transform: rotate(180deg);
-}
-
-.Z_Theme {
-    transition:
-        background-color 0.5s var(--Z_Ease),
-        color 0.25s var(--Z_Ease),
-        transform 0.5s var(--Z_Ease);
-}
-
-html.Z_Light .sig {
-    filter: brightness(0);
-}
-
-.skip {
-    position: absolute;
-    left: -9999px;
-    top: 0;
-    background-color: var(--Z_Card);
-    color: var(--Z_Ink);
-    padding: 8px 12px;
-    z-index: 100;
-}
-
-.skip:focus-visible {
-    left: 8px;
-    top: 8px;
-    outline: 2px solid var(--Z_Accent);
-    outline-offset: 2px;
-}
-
-.shell {
-    max-width: var(--Z_Max);
-    margin: 0 auto;
-    padding: 96px 24px 0;
-    display: flex;
-    gap: 56px;
-    align-items: flex-start;
-}
-
-.rail {
-    width: 272px;
-    flex-shrink: 0;
-    order: -1;
-    position: sticky;
-    top: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-}
-
-.rail img {
-    width: 100%;
-    height: auto;
-}
-
-.rail-mark {
-    position: relative;
-}
-
-.rail-mark img {
+svg {
     display: block;
+    flex: none;
 }
-
-/* Sleeping cat sprite by Elthen's Pixel Art Shop, free personal/commercial use. */
-.Z_Cat {
-    position: absolute;
-    top: -86px;
-    right: 0;
-    width: 96px;
-    height: 96px;
-    background: url("/sleeping-cat-elthen.png") 0 0 / 400% 100% no-repeat;
-    image-rendering: pixelated;
-    filter: sepia(1) saturate(2.2) hue-rotate(-18deg) brightness(0.92)
-        drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
-    animation: Z_CatSleep 3s steps(4, jump-none) infinite;
-    pointer-events: none;
-    z-index: 1;
+img {
+    display: block;
+    max-width: 100%;
 }
-
-@keyframes Z_CatSleep {
-    from {
-        background-position: 0 0;
-    }
-
-    to {
-        background-position: 100% 0;
-    }
+[hidden] {
+    display: none !important;
 }
-
-.content {
-    width: 792px;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
+:focus-visible {
+    outline: 3px solid #fb695d;
+    outline-offset: 4px;
 }
-
-/* rail and first card settle in once on load, then the page is still. */
-@keyframes Z_Arrive {
-    from {
-        opacity: 0;
-        transform: translateY(16px);
-    }
+::selection {
+    background: #c72b20;
+    color: white;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-    .shell .rail,
-    .content > .about {
-        animation: Z_Arrive 0.7s var(--Z_Ease) backwards;
-    }
-
-    .content > .about {
-        animation-delay: 0.12s;
-    }
+h2 {
+    font-size: clamp(26px, 2.2vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    line-height: 1.2;
 }
-
-.card {
-    background-color: var(--Z_Card);
-    border-radius: 20px;
-    padding: 24px;
+strong {
+    font-weight: 800;
 }
-
-.card h1 {
-    font-size: 32px;
-    font-weight: 700;
-    margin: 0;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+.wrap {
+    width: min(1150px, 92%);
+    margin-inline: auto;
 }
-
-.about h1 {
-    font-size: 48px;
-    letter-spacing: -0.03em;
+.skip {
+    position: fixed;
+    left: 16px;
+    top: -100px;
+    z-index: 99;
+    background: var(--panel);
+    padding: 12px;
 }
-
-.card h2,
-.work-full h2 {
+.skip:focus-visible {
+    top: 12px;
+}
+footer {
+    border-top: 1px solid var(--line);
+    padding: 20px 0 38px;
     font-size: 13px;
-    font-weight: 600;
-    margin: 0;
-    color: var(--Z_Mute);
-}
-
-.card p {
-    margin: 0;
-    font-size: 15px;
-}
-
-.head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.chip {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    border-radius: 10px;
-    background-color: transparent;
-    border: 1px solid var(--Z_Line);
-    display: grid;
-    place-items: center;
-    color: var(--Z_Ink);
-}
-
-/* red is reserved for the first card. */
-.about .chip {
-    background-color: var(--Z_Accent);
-    border-color: transparent;
-    color: var(--Z_Ink);
-}
-
-.chip svg {
-    width: 18px;
-    height: 18px;
-}
-
-.likes {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.likes li {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-}
-
-.likes li::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--Z_Accent);
-    flex-shrink: 0;
-    margin-top: 0.55em;
-}
-
-.Z_Zulu {
-    margin-left: auto;
-    font-family: ui-monospace, monospace;
-    font-size: 13px;
-    color: var(--Z_Mute);
-    flex-shrink: 0;
-}
-
-.about {
-    position: relative;
-    background: radial-gradient(at 200% 200%, #f31212 0%, var(--Z_Card) 78%);
-}
-
-.about .head,
-.about .likes {
-    padding-right: 240px;
-}
-
-.hugo {
-    position: absolute;
-    right: 8px;
-    bottom: 0;
-    height: 320px;
-    width: auto;
-    -webkit-mask-image: linear-gradient(to top, transparent 0, black 48px);
-    mask-image: linear-gradient(to top, transparent 0, black 48px);
-}
-
-.sig {
-    position: absolute;
-    right: 16px;
-    bottom: 12px;
-    height: 28px;
-    width: auto;
-}
-
-.duo {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-}
-
-.rows,
-.freq {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.rows li {
-    padding: 6px 0;
-    border-bottom: 1px solid var(--Z_Line);
-    font-size: 15px;
-}
-
-.rows li:last-child {
-    border-bottom: none;
-}
-
-.freq a {
+    color: var(--muted);
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--Z_Line);
-    color: var(--Z_Ink);
-    text-decoration: none;
-    font-size: 15px;
-    transition: color 0.25s var(--Z_Ease);
-}
-
-.freq a:hover {
-    opacity: 1;
-    color: var(--Z_Link);
-}
-
-.freq li:last-child a {
-    border-bottom: none;
-}
-
-.freq .net {
-    display: flex;
-    align-items: center;
-    color: var(--Z_Ink);
-}
-
-.proj {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    min-width: 0;
-}
-
-.proj .desc {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-    color: var(--Z_Mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.more {
-    display: inline-block;
-    margin-top: 12px;
-    font-size: 15px;
-}
-
-.net svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-}
-
-.work-full {
-    max-width: var(--Z_Max);
-    margin: 0 auto;
-    padding: 32px 24px 64px;
-}
-
-.work-full .head {
-    margin-bottom: 12px;
-}
-
-.work {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 8px;
-}
-
-.work li {
-    overflow: hidden;
-    background-color: var(--Z_Line);
-    border-radius: 10px;
-}
-
-.work .big {
-    grid-column: span 12;
-    aspect-ratio: 16 / 9;
-}
-
-.work .half {
-    grid-column: span 6;
-    aspect-ratio: 4 / 5;
-}
-
-.work img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: scale 0.4s var(--Z_Ease);
-}
-
-.work li:hover img {
-    scale: 1.03;
-}
-
-a {
-    color: var(--Z_Link);
-    text-underline-offset: 3px;
-    transition: opacity 0.25s var(--Z_Ease);
-}
-
-a:hover {
-    opacity: 0.9;
-}
-
-a:focus-visible {
-    outline: 2px solid var(--Z_Link);
-    outline-offset: 2px;
-}
-
-.Z_Room {
-    min-height: 100svh;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    box-sizing: border-box;
-}
-
-.Z_Room .card {
-    width: min(480px, 100%);
-    box-sizing: border-box;
-}
-
-footer {
-    max-width: var(--Z_Max);
-    margin: 0 auto;
-    padding: 0 24px 48px;
-    font-size: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.foot-row {
-    display: flex;
-    gap: 16px;
-    align-items: baseline;
-}
-
-.foot-row a,
-.credits a {
-    color: var(--Z_Mute);
-}
-
-.credits,
-.copyright {
-    margin: 0;
-    color: var(--Z_Mute);
-}
-
-.foot-theme {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.Z_Theme {
-    background: none;
-    border: 1px solid var(--Z_Line);
-    border-radius: 8px;
-    color: var(--Z_Mute);
-    width: 28px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-}
-
-.Z_Theme:hover {
-    color: var(--Z_Ink);
-}
-
-.Z_Theme svg {
-    width: 16px;
-    height: 16px;
-}
-
-html:not(.Z_Light) .Z_Sun {
-    display: none;
-}
-
-html.Z_Light .Z_Moon {
-    display: none;
-}
-
-@media (max-width: 1180px) {
-    .shell {
-        gap: 40px;
-    }
-}
-
-@media (max-width: 860px) {
-    .shell {
-        flex-direction: column;
-        gap: 32px;
-        padding: 48px 16px 0;
-    }
-
-    .rail {
-        width: 100%;
-        position: static;
-        align-items: center;
-    }
-
-    .rail img {
-        max-width: 240px;
-    }
-
-    .rail .card {
-        padding: 12px 16px;
-    }
-
-    .rail .head {
-        margin-bottom: 8px;
-    }
-
-    .rail .freq {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 4px 20px;
-    }
-
-    .rail .freq a {
-        border-bottom: none;
-        padding: 4px 0;
-    }
-
-    .rail .freq a span:first-child {
-        display: none;
-    }
-
-    .rail .net svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .content {
-        width: 100%;
-    }
-
-    .card {
-        padding: 16px;
-    }
-}
-
-@media (max-width: 900px) {
-    .hugo,
-    .sig {
-        display: none;
-    }
-
-    .about .head,
-    .about .likes {
-        padding-right: 0;
-    }
-}
-
-@media (max-width: 700px) {
-    .duo {
-        grid-template-columns: 1fr;
-    }
-
-    .work-full {
-        padding: 24px 16px 48px;
-    }
-
-    .work .half {
-        grid-column: span 12;
-        aspect-ratio: 4 / 5;
-    }
-}
-
-#Z_Listen {
-    position: relative;
-}
-
-.Z_Banner[hidden] {
-    display: none;
-}
-
-.Z_Banner.Z_In {
-    opacity: 1;
-    transform: none;
-}
-
-.Z_Banner {
-    position: relative;
-    margin: 0;
-    padding: 0;
-    border-radius: 10px;
-    aspect-ratio: 16 / 10;
-    background: none;
-    background-size: cover;
-    background-position: center;
-    overflow: hidden;
-    -webkit-mask-image: radial-gradient(#fff, #fff);
-    mask-image: radial-gradient(#fff, #fff);
-    opacity: 0;
-    transform: translateY(8px);
-    transition:
-        opacity 0.5s var(--Z_Ease),
-        transform 0.5s var(--Z_Ease);
-}
-
-.Z_Banner figcaption {
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    overflow: hidden;
-}
-
-.Z_Plane[hidden] {
-    display: none;
-}
-
-.Z_Plane {
-    margin: 20px 0 0;
-    padding-top: 20px;
-    border-top: 2px solid var(--Z_Line);
-}
-
-.Z_PlaneHead {
-    margin: 0 0 8px;
-    font-size: 12px;
-    color: var(--Z_Mute);
-}
-
-.Z_Plane > a {
-    display: block;
-}
-
-.Z_Plane img {
-    width: 100%;
-    height: auto;
-    border-radius: 10px;
-    display: block;
-    background-color: var(--Z_Line);
-}
-
-.Z_Plane figcaption {
-    display: flex;
-    gap: 8px;
+    gap: 18px;
     flex-wrap: wrap;
-    font-size: 13px;
-    color: var(--Z_Mute);
-    margin-top: 8px;
 }
-
-#Z_Song {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: #ffffff;
-    text-decoration: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+footer div,
+footer div a {
+    display: flex;
+    align-items: center;
+    gap: 20px;
 }
-
-#Z_Artist {
-    font-size: 13px;
-    color: #d0d0d0;
-    text-decoration: none;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+footer div a {
+    gap: 6px;
+    padding-block: 8px;
 }
-
+footer a:hover {
+    color: var(--ink);
+}
+footer p {
+    align-self: center;
+}
+footer p a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-    }
-
-    .Z_Cat {
         animation: none !important;
-        background-position: 0 0;
+        transition: none !important;
+        scroll-behavior: auto !important;
     }
 }

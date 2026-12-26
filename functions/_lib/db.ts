@@ -22,18 +22,18 @@ export function invoiceFields(input: NormalizedInvoice) {
 export type InvoiceDocument = ReturnType<typeof invoiceFields> &
     Pick<InvoiceRow, "paid_on" | "status">;
 
-export type NewInvoiceRow = ReturnType<typeof invoiceFields> & {
+type NewInvoiceRow = ReturnType<typeof invoiceFields> & {
     id: string;
     token: string;
     expires_on: string;
     created_at: string;
 };
 
-export type InvoiceUpdate = ReturnType<typeof invoiceFields> & {
+type InvoiceUpdate = ReturnType<typeof invoiceFields> & {
     updated_at: string;
 };
 
-export type ActionPatch = ActionState & { updated_at: string };
+type ActionPatch = ActionState & { updated_at: string };
 
 // A second write in the same millisecond must invalidate the first revision.
 export function nextRevision(previous: string): string {
