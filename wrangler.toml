@@ -2,9 +2,9 @@ name = "iflex0x"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-10-16"
 
-[[kv_namespaces]]
-binding = "Z_LISTEN"
-id = "591af236adb443dd8e0bf5df17fd8b25"
+[[services]]
+binding = "MUSIC"
+service = "iflex-music"
 
 [[d1_databases]]
 binding = "INVOICES_DB"
