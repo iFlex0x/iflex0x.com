@@ -108,6 +108,7 @@ test("a live track can be shown without a cover and extra KV fields stay private
 test("the aircraft cache rolls over at midnight UTC and HEAD returns no body", async (t) => {
     const { onRequest: plane } = await import("../functions/api/plane.ts");
     cache.clear();
+    let thumburl = "https://thumb.wikimedia.org/photo.jpg";
     let now = Date.parse("2026-12-26T23:59:59Z");
     t.mock.method(Date, "now", () => now);
     const upstream = t.mock.method(globalThis, "fetch", async () =>
@@ -117,7 +118,8 @@ test("the aircraft cache rolls over at midnight UTC and HEAD returns no body", a
                     one: {
                         imageinfo: [
                             {
-                                thumburl: "https://upload.wikimedia.org/photo.jpg",
+                                thumburl,
+                                url: "https://upload.wikimedia.org/photo.jpg",
                                 descriptionurl: "https://commons.wikimedia.org/wiki/File:photo.jpg",
                             },
                         ],
@@ -133,10 +135,13 @@ test("the aircraft cache rolls over at midnight UTC and HEAD returns no body", a
         });
     const today = await (await get()).json();
     assert.ok(today.reg);
+    assert.equal(today.src, thumburl);
     assert.equal((await get("HEAD")).body, null);
     assert.equal(upstream.mock.callCount(), 1);
+    thumburl = "https://example.org/untrusted.jpg";
     now += 1000;
     const tomorrow = await (await get()).json();
+    assert.equal(tomorrow.src, "https://upload.wikimedia.org/photo.jpg");
     assert.notEqual(tomorrow.reg, today.reg);
     assert.equal(upstream.mock.callCount(), 2);
 });

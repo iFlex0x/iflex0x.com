@@ -1,4 +1,3 @@
-import { CONFIG } from "../_lib/config.ts";
 import { getCache } from "../_lib/cache.ts";
 import { FLEET, type Aircraft } from "../_lib/fleet.ts";
 
@@ -25,7 +24,7 @@ async function picture(plane: Aircraft) {
 
     const res = await fetch(query, {
         signal: AbortSignal.timeout(6000),
-        headers: { "User-Agent": `iflex0x.com (${CONFIG.email})` },
+        headers: { "User-Agent": "iFlexAircraft/1.0 (https://iflex0x.com/)" },
     });
     if (!res.ok) return null;
 
@@ -34,12 +33,12 @@ async function picture(plane: Aircraft) {
     };
     const info = Object.values(body.query?.pages ?? {})[0]?.imageinfo?.[0];
     if (!info) return null;
-    const src = info.thumburl ?? info.url;
-    if (
-        !src?.startsWith("https://upload.wikimedia.org/") ||
-        !info.descriptionurl?.startsWith("https://commons.wikimedia.org/")
-    )
-        return null;
+    const src = [info.thumburl, info.url].find(
+        (url) =>
+            url?.startsWith("https://thumb.wikimedia.org/") ||
+            url?.startsWith("https://upload.wikimedia.org/"),
+    );
+    if (!src || !info.descriptionurl?.startsWith("https://commons.wikimedia.org/")) return null;
 
     const artist = String(info.extmetadata?.Artist?.value ?? "")
         .replace(/<[^>]*>/g, "")
