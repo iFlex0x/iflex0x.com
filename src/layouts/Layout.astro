@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import { PREPAINT } from "../../functions/_lib/theme";
-import Fonts from "../components/Fonts.astro";
+import HeadAssets from "../components/HeadAssets.astro";
 import { CONFIG } from "../../functions/_lib/config";
 import { siteEmbed } from "../../functions/_lib/embed";
 import Icon from "../components/Icon.astro";
@@ -25,7 +25,7 @@ const preview = new URL("/logo.png", Astro.site);
         <meta name="author" content="iFlex0x" />
         <meta name="description" content={description} />
         <meta name="theme-color" content="#0a0a0b" />
-        <Fonts />
+        <HeadAssets />
         <script is:inline set:html={PREPAINT}></script>
         <script is:inline defer src="/ui/controls.js"></script>
         <link rel="prefetch" href="/work/" as="document" />

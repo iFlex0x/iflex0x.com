@@ -1,5 +1,5 @@
 ---
-import Fonts from "../components/Fonts.astro";
+import HeadAssets from "../components/HeadAssets.astro";
 import "../styles/work.css";
 
 // 'focus' places a detail from the original behind the title, in image coordinates.
@@ -57,7 +57,7 @@ const count = (n: number) => String(n).padStart(2, "0");
         <meta name="description" content="Posters and thumbnails by iFlex." />
         <meta name="theme-color" content="#090808" />
         <meta property="og:image" content={new URL(collection[0].image, Astro.site)} />
-        <Fonts />
+        <HeadAssets />
         <link rel="prefetch" href="/" as="document" />
         <link rel="icon" href="/favicon.png" />
         <noscript>

@@ -482,9 +482,6 @@ dialog button {
         width: 40px;
     }
 }
-@view-transition {
-    navigation: auto;
-}
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation: none;

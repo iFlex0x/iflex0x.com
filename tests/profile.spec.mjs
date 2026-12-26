@@ -35,6 +35,8 @@ test("short displays retain the close control after scrolling", async ({ page })
 });
 
 test("theme survives gallery navigation and the viewer supports the keyboard", async ({ page }) => {
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
     await page.goto("/");
     const light = page.getByRole("button", { name: "Light mode" });
     await light.click();
@@ -51,6 +53,7 @@ test("theme survives gallery navigation and the viewer supports the keyboard", a
     await expect(page.getByLabel("Show Sophia")).toHaveAttribute("aria-current", "true");
     await page.getByText("Back home").click();
     await expect(page.locator(".intro")).toHaveCSS("animation-name", "none");
+    expect(pageErrors).toEqual([]);
     await expect(light).toHaveAttribute("aria-pressed", "true");
 });
 

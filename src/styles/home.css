@@ -800,9 +800,6 @@ output:empty {
         font-size: 14px;
     }
 }
-@view-transition {
-    navigation: auto;
-}
 @keyframes enter {
     from {
         opacity: 0;

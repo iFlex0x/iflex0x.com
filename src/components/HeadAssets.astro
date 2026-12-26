@@ -3,6 +3,11 @@ import "../styles/fonts.css";
 import anton from "@fontsource/anton/files/anton-latin-400-normal.woff2?url";
 ---
 
+<style is:inline>
+    @view-transition {
+        navigation: auto;
+    }
+</style>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/ui/manrope-latin.woff2" />
 <link rel="preload" as="font" type="font/woff2" crossorigin href={anton} />
 <link rel="stylesheet" href="/ui/base.css" />
