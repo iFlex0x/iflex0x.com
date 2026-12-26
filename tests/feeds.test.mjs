@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-// Exercise the Pages handler with in-memory edge cache and KV, without calling Lanyard.
+// Exercise the Pages gateway with a stub service binding and in-memory edge cache.
 const cache = new Map();
+const deleted = [];
 globalThis.caches = {
     default: {
         async match(key) {
@@ -11,98 +12,101 @@ globalThis.caches = {
         async put(key, response) {
             cache.set(key.url, response);
         },
+        async delete(key) {
+            deleted.push(key.url);
+            return cache.delete(key.url);
+        },
     },
 };
 const { onRequest } = await import("../functions/api/listening.ts");
-const track = {
-    song: "Title",
-    artist: "Artist",
-    album_art_url: "https://example.org/art",
-    track_id: "id",
-};
 
-function listener(t) {
+function listener(t, upstream) {
     cache.clear();
-    const records = new Map();
+    deleted.length = 0;
+    const calls = [];
     const store = {
-        get: async (key) => records.get(key),
-        put: t.mock.fn(async (key, value) => records.set(key, JSON.parse(value))),
+        fetch: t.mock.fn(async (request) => {
+            calls.push({ url: request.url, method: request.method });
+            return typeof upstream === "function" ? upstream(request) : upstream;
+        }),
     };
     const request = async (method = "GET") => {
         const pending = [];
         const response = await onRequest({
-            request: new Request("https://example.org/api/listening", { method }),
-            env: { Z_LISTEN: store },
+            request: new Request("https://iflex0x.com/api/listening", { method }),
+            env: { MUSIC: store },
             waitUntil: (task) => pending.push(task),
         });
         await Promise.all(pending);
         return response;
     };
-    return { records, request, store };
+    return { calls, request, store };
 }
 
-test("repeat playback advances the last observation without writing at every poll", async (t) => {
-    const { request, store } = listener(t);
-    let playing = true;
-    let now = 1000000;
-    t.mock.method(Date, "now", () => now);
-    t.mock.method(globalThis, "fetch", async () =>
-        Response.json({ data: { listening_to_spotify: playing, spotify: track } }),
-    );
-    const poll = async () => {
-        cache.clear();
-        return (await request()).json();
+test("the listening gateway forwards GET and HEAD to the collector without stale caching", async (t) => {
+    const snapshot = {
+        song: "Title",
+        artist: "Artist",
+        art: "https://example.org/art",
+        id: "id",
+        t: 1000,
+        live: true,
     };
-
-    const first = await poll();
-    assert.equal(first.live, true);
-    assert.equal(first.id, track.track_id);
-    now += 30_000;
-    await poll();
-    assert.equal(store.put.mock.callCount(), 1);
-    now += 180_000;
-    const latest = await poll();
-    playing = false;
-    now += 60_000;
-    assert.deepEqual(await poll(), { ...latest, live: false });
-    assert.deepEqual(await poll(), { ...latest, live: false });
-    assert.equal(store.put.mock.callCount(), 2);
-});
-
-test("a missing live response never overwrites the last known track or marks it live", async (t) => {
-    const { request, records, store } = listener(t);
-    t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
-    assert.deepEqual(await (await request()).json(), { live: false });
-    const previous = { song: "Previous", id: "older", t: 2000 };
-    records.set("last", previous);
-    cache.clear();
-    assert.deepEqual(await (await request()).json(), { ...previous, live: false });
-    assert.equal(store.put.mock.callCount(), 0);
-});
-
-test("HEAD reuses GET cache and unsupported methods skip the upstream request", async (t) => {
-    const { request } = listener(t);
-    const upstream = t.mock.method(globalThis, "fetch", async () => Response.json({ data: {} }));
-    const get = await request();
-    const head = await request("HEAD");
-    assert.equal(head.body, null);
-    assert.equal(head.headers.get("Cache-Control"), get.headers.get("Cache-Control"));
-    assert.equal((await request("POST")).status, 405);
-    assert.equal(upstream.mock.callCount(), 1);
-});
-
-test("a live track can be shown without a cover and extra KV fields stay private", async (t) => {
-    const { request, records } = listener(t);
-    t.mock.method(globalThis, "fetch", async () =>
-        Response.json({
-            data: { listening_to_spotify: true, spotify: { ...track, album_art_url: null } },
+    const { request, store, calls } = listener(
+        t,
+        new Response(JSON.stringify(snapshot), {
+            headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": "public, s-maxage=600",
+            },
         }),
     );
-    assert.equal((await (await request()).json()).art, "");
-    cache.clear();
-    records.set("live", { song: "Last", id: "id", internal: "private" });
-    t.mock.method(globalThis, "fetch", async () => Response.json({ data: {} }));
-    assert.deepEqual(await (await request()).json(), { song: "Last", id: "id", live: false });
+    cache.set("https://iflex0x.com/api/listening", new Response("stale"));
+    const response = await request();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), snapshot);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal(response.headers.get("Content-Type"), "application/json; charset=utf-8");
+    assert.equal(store.fetch.mock.callCount(), 1);
+    assert.deepEqual(calls, [{ url: "https://iflex0x.com/api/listening", method: "GET" }]);
+    assert.deepEqual(deleted, ["https://iflex0x.com/api/listening"]);
+
+    const head = await request("HEAD");
+    assert.equal(head.status, 200);
+    assert.equal(head.body, null);
+    assert.equal(head.headers.get("Cache-Control"), "no-store");
+    assert.equal(store.fetch.mock.callCount(), 2);
+    assert.equal(calls[1].method, "HEAD");
+});
+
+test("the listening gateway rejects writes without touching the collector", async (t) => {
+    const { request, store } = listener(t, new Response("{}"));
+    for (const method of ["POST", "PUT", "DELETE", "OPTIONS"]) {
+        const response = await request(method);
+        assert.equal(response.status, 405);
+        assert.equal(response.headers.get("Allow"), "GET, HEAD");
+        assert.equal(response.headers.get("Cache-Control"), "no-store");
+    }
+    assert.equal(store.fetch.mock.callCount(), 0);
+});
+
+test("collector errors fail as unavailable and never as empty music", async (t) => {
+    for (const upstream of [
+        new Response(JSON.stringify({ live: false }), {
+            status: 503,
+            headers: { "Content-Type": "application/json" },
+        }),
+        new Response("not json", { headers: { "Content-Type": "text/plain" } }),
+        async () => {
+            throw new Error("binding down");
+        },
+    ]) {
+        const { request } = listener(t, upstream);
+        const response = await request();
+        assert.equal(response.status, 503);
+        assert.equal(response.headers.get("Cache-Control"), "no-store");
+        assert.match(response.headers.get("Content-Type"), /^application\/json/);
+    }
 });
 
 test("the aircraft cache rolls over at midnight UTC and HEAD returns no body", async (t) => {

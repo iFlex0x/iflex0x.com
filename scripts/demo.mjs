@@ -16,6 +16,7 @@ const server = createTestHarness({
                 d1_databases: [
                     { binding: "INVOICES_DB", database_name: "demo", database_id: "local" },
                 ],
+                services: [{ binding: "MUSIC", service: "iflex-music" }],
                 vars: {
                     ENVIRONMENT: "dev",
                     DEV_BYPASS_ACCESS: "1",
@@ -24,6 +25,18 @@ const server = createTestHarness({
                     ACCESS_AUD: "local",
                     ADMIN_EMAIL: "demo@example.invalid",
                 },
+            },
+        },
+        {
+            config: {
+                name: "iflex-music",
+                main: "workers/music/src/index.ts",
+                compatibility_date: "2026-12-26",
+                kv_namespaces: [{ binding: "Z_LISTEN", id: "local" }],
+                durable_objects: {
+                    bindings: [{ name: "LISTENING", class_name: "ListeningRoom" }],
+                },
+                migrations: [{ tag: "v1", new_sqlite_classes: ["ListeningRoom"] }],
             },
         },
     ],
@@ -103,7 +116,9 @@ async function serve(req) {
     if (
         path === "/admin" ||
         (path.startsWith("/admin/") && !path.startsWith("/admin/assets/")) ||
-        path.startsWith("/i/")
+        path.startsWith("/i/") ||
+        path === "/api/listening" ||
+        path === "/api/plane"
     ) {
         const headers = new Headers(req.headers);
         headers.delete("host");
@@ -116,14 +131,6 @@ async function serve(req) {
         }
         const body = chunks.length ? Buffer.concat(chunks) : undefined;
         return worker.fetch(url.href, { method: req.method, headers, body });
-    }
-    if (path === "/api/listening" || path === "/api/plane") {
-        // Read only the two public JSON records. Never forward browser headers or cookies.
-        const r = await fetch("https://iflex0x.com" + path, {
-            signal: AbortSignal.timeout(6000),
-            redirect: "error",
-        });
-        return r.ok ? Response.json(await r.json()) : new Response(null, { status: 503 });
     }
     const file = path.endsWith("/") ? path + "index.html" : path;
     if (!files.has(file) || !mime[extname(file)]) return new Response("Not found", { status: 404 });

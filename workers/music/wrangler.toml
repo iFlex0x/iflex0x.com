@@ -1,0 +1,26 @@
+name = "iflex-music"
+main = "src/index.ts"
+compatibility_date = "2026-12-26"
+workers_dev = false
+preview_urls = false
+
+[[kv_namespaces]]
+binding = "Z_LISTEN"
+id = "591af236adb443dd8e0bf5df17fd8b25"
+
+[[durable_objects.bindings]]
+name = "LISTENING"
+class_name = "ListeningRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ListeningRoom"]
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

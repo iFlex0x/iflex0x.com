@@ -13,6 +13,7 @@
         "dev": "astro dev",
         "demo": "astro build && wrangler pages functions build --outdir .wrangler/demo && node scripts/demo.mjs",
         "build": "astro build",
+        "build:music": "wrangler deploy --dry-run --config workers/music/wrangler.toml",
         "preview": "astro preview",
         "check": "astro check",
         "test": "wrangler pages functions build --outdir .wrangler/invoice-test && node --test tests/*.test.mjs",

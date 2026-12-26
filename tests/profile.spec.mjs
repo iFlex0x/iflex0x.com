@@ -158,6 +158,232 @@ test("hearts track the hand positions and the key uses the detailed SVG", async 
     await expect(page.locator(".brand img")).toHaveAttribute("src", "/logo.svg");
 });
 
+test("open music cards react to song, pause, resume and stop without reloading", async ({
+    page,
+}) => {
+    const base = Date.parse("2026-12-26T12:00:00Z");
+    const playedAt = base - 120_000;
+    const responses = [
+        {
+            id: "A",
+            song: "Song A",
+            artist: "Artist A",
+            art: "https://example.org/a.png",
+            t: playedAt,
+            live: true,
+        },
+        {
+            id: "B",
+            song: "Song B",
+            artist: "Artist B",
+            art: "https://example.org/b.png",
+            t: playedAt,
+            live: true,
+        },
+        {
+            id: "B",
+            song: "Song B",
+            artist: "Artist B",
+            art: "https://example.org/b.png",
+            t: playedAt,
+            live: false,
+        },
+        {
+            id: "B",
+            song: "Song B",
+            artist: "Artist B",
+            art: "https://example.org/b.png",
+            t: playedAt,
+            live: true,
+        },
+        {
+            id: "B",
+            song: "Song B",
+            artist: "Artist B",
+            art: "https://example.org/b.png",
+            t: playedAt,
+            live: false,
+        },
+    ];
+    let stage = 0;
+    let calls = 0;
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.clock.install({ time: new Date(base) });
+    await page.route("https://example.org/**", (route) =>
+        route.fulfill({ path: "public/logo.png" }),
+    );
+    await page.route("**/api/plane", (route) => route.fulfill({ json: {} }));
+    await page.route("**/api/listening", (route) => {
+        calls++;
+        return route.fulfill({ json: responses[stage] });
+    });
+    await page.goto("/");
+    const card = page.locator("#listening");
+    const cover = card.locator("img");
+    await expect(card.locator("strong")).toHaveText("Song A");
+    await expect(card).toHaveAttribute("data-live", "true");
+    await expect(card.locator("small")).toHaveText("listening now");
+    await expect(card).toHaveAttribute("href", "https://open.spotify.com/track/A");
+    await expect(cover).toHaveAttribute("src", "https://example.org/a.png");
+    await expect(cover).toBeVisible();
+    expect(calls).toBe(1);
+    expect(pageErrors).toEqual([]);
+
+    stage = 1;
+    await page.clock.runFor(5000);
+    await expect(card.locator("strong")).toHaveText("Song B");
+    await expect(card.locator(".track span")).toHaveText("Artist B");
+    await expect(card).toHaveAttribute("data-live", "true");
+    await expect(card).toHaveAttribute("href", "https://open.spotify.com/track/B");
+    await expect(card).toHaveAttribute("title", "Song B · Artist B");
+    await expect(card).toHaveAttribute(
+        "aria-label",
+        "Song B by Artist B, listening now on Spotify",
+    );
+    await expect(cover).toHaveAttribute("src", "https://example.org/b.png");
+    await expect(cover).toBeVisible();
+
+    stage = 2;
+    await page.clock.runFor(5000);
+    await expect(card.locator("small")).toHaveText("played 2m ago");
+    await expect(card).toHaveAttribute("data-live", "false");
+    await expect(card).toHaveAttribute("aria-label", "Song B by Artist B on Spotify");
+    await expect(card.locator("strong")).toHaveText("Song B");
+    await expect(cover).toBeVisible();
+    await expect(page.getByRole("link", { name: "Song B by Artist B on Spotify" })).toBeVisible();
+
+    stage = 3;
+    await page.clock.runFor(5000);
+    await expect(card).toHaveAttribute("data-live", "true");
+    await expect(card.locator("small")).toHaveText("listening now");
+    await expect(card).toHaveAttribute("href", "https://open.spotify.com/track/B");
+
+    stage = 4;
+    await page.clock.runFor(5000);
+    await expect(card).toHaveAttribute("data-live", "false");
+    await expect(card.locator("small")).toHaveText("played 2m ago");
+    await expect(card.locator("strong")).toHaveText("Song B");
+    expect(pageErrors).toEqual([]);
+});
+
+test("hidden music cards stop polling and resync on visibility, online and pageshow", async ({
+    page,
+}) => {
+    const base = Date.parse("2026-12-26T12:00:00Z");
+    await page.addInitScript(() => {
+        window.__hidden = false;
+        Object.defineProperty(document, "hidden", {
+            configurable: true,
+            get: () => window.__hidden,
+        });
+    });
+    await page.clock.install({ time: new Date(base) });
+    await page.route("https://example.org/**", (route) =>
+        route.fulfill({ path: "public/logo.png" }),
+    );
+    await page.route("**/api/plane", (route) => route.fulfill({ json: {} }));
+    let calls = 0;
+    await page.route("**/api/listening", (route) => {
+        calls++;
+        return route.fulfill({
+            json: {
+                id: "A",
+                song: "Song A",
+                artist: "Artist A",
+                art: "https://example.org/a.png",
+                t: base - 60000,
+                live: true,
+            },
+        });
+    });
+    await page.goto("/");
+    const card = page.locator("#listening");
+    await expect(card).toHaveAttribute("data-live", "true");
+    await expect.poll(() => calls).toBe(1);
+
+    await page.clock.runFor(5000);
+    await expect.poll(() => calls).toBe(2);
+
+    await page.evaluate(() => {
+        window.__hidden = true;
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.clock.runFor(25000);
+    expect(calls).toBe(2);
+
+    await page.evaluate(() => {
+        window.__hidden = false;
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect.poll(() => calls).toBe(3);
+
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect.poll(() => calls).toBe(4);
+
+    await page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+    );
+    await expect.poll(() => calls).toBe(5);
+
+    await page.clock.runFor(5000);
+    await expect.poll(() => calls).toBe(6);
+    await page.clock.runFor(500);
+    expect(calls).toBe(6);
+});
+
+test("a music outage keeps the last track and only expires live state", async ({ page }) => {
+    const base = Date.parse("2026-12-26T12:00:00Z");
+    const playedAt = base - 120_000;
+    let online = true;
+    let calls = 0;
+    let payload = {
+        id: "A",
+        song: "Song A",
+        artist: "Artist A",
+        art: "https://example.org/a.png",
+        t: playedAt,
+        live: true,
+    };
+    await page.clock.install({ time: new Date(base) });
+    await page.route("https://example.org/**", (route) =>
+        route.fulfill({ path: "public/logo.png" }),
+    );
+    await page.route("**/api/plane", (route) => route.fulfill({ json: {} }));
+    await page.route("**/api/listening", (route) => {
+        calls++;
+        if (!online) return route.abort();
+        return route.fulfill({ json: payload });
+    });
+    await page.goto("/");
+    const card = page.locator("#listening");
+    await expect(card).toHaveAttribute("data-live", "true");
+    await expect(card.locator("img")).toBeVisible();
+
+    online = false;
+    await page.clock.runFor(5000);
+    await expect.poll(() => calls).toBe(2);
+    await expect(card).toHaveAttribute("data-live", "true");
+    await expect(card.locator("strong")).toHaveText("Song A");
+    await expect(card).toHaveAttribute("href", "https://open.spotify.com/track/A");
+    await expect(card.locator("img")).toBeVisible();
+
+    await page.clock.runFor(35000);
+    await expect.poll(() => calls).toBeGreaterThan(2);
+    await expect(card).toHaveAttribute("data-live", "false");
+    await expect(card.locator("strong")).toHaveText("Song A");
+    await expect(card).toHaveAttribute("href", "https://open.spotify.com/track/A");
+    await expect(card.locator("img")).toBeVisible();
+    await expect(page.getByRole("button", { name: "retry" })).toBeVisible();
+
+    online = true;
+    payload = { ...payload, live: false };
+    await page.getByRole("button", { name: "retry" }).click();
+    await expect(card.locator("small")).toHaveText("played 2m ago");
+    await expect(card).toHaveAttribute("data-live", "false");
+    await expect(page.getByRole("button", { name: "retry" })).toBeHidden();
+});
+
 test("widgets keep the page still and only scroll when content really overflows", async ({
     page,
 }) => {
