@@ -1,23 +1,19 @@
-import { CONFIG } from "./config";
+import { CONFIG } from "./config.ts";
 
-const documentAssets = new Set([
-    "/invoice/site.css",
-    "/invoice/invoice.css",
-    "/invoice/invoice.js",
-]);
+const billing = /^\/(?:admin|i|invoice)(?:\/|$)/i;
+const INVOICE_HOST = "invoice.iflex0x.com";
 
-export function decideRoute(host: string, path: string) {
+export type HostRoute = "invoice" | "robots" | "pass" | "redirect" | "missing";
+
+export function decideRoute(host: string, path: string): HostRoute {
     if (host === "localhost" || host === "127.0.0.1") return "pass";
     if (path.includes("%") || path.includes("//")) return "missing";
-    const billing = /^\/(?:admin|i|invoice)(?:\/|$)/i.test(path);
-    if (host === CONFIG.invoiceHost) {
+    if (host === INVOICE_HOST) {
         if (path === "/robots.txt") return "robots";
-        if (path.startsWith("/invoice/")) return documentAssets.has(path) ? "pass" : "missing";
-        if (path === "/admin" || path.startsWith("/admin/") || path.startsWith("/i/"))
-            return "pass";
+        if (billing.test(path)) return "invoice";
         return "missing";
     }
-    if (billing) return "missing";
+    if (billing.test(path)) return "missing";
     if (host.endsWith(".pages.dev")) return "redirect";
     return host === CONFIG.domain || host === `www.${CONFIG.domain}` ? "pass" : "missing";
 }

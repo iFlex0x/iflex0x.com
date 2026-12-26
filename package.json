@@ -16,18 +16,14 @@
         "build:music": "wrangler deploy --dry-run --config workers/music/wrangler.toml",
         "preview": "astro preview",
         "check": "astro check",
-        "test": "wrangler pages functions build --outdir .wrangler/invoice-test && node --test tests/*.test.mjs",
+        "test": "wrangler pages functions build --outdir .wrangler/functions-test && node --test tests/*.test.mjs",
         "test:ui": "astro build && playwright test",
         "dev:pages": "wrangler pages dev dist",
-        "db:migrate": "wrangler d1 migrations apply iflex-invoices --local",
-        "db:migrate:remote": "wrangler d1 migrations apply iflex-invoices --remote",
         "format": "prettier --write ."
     },
     "dependencies": {
         "@fontsource/anton": "^6.0.0",
-        "astro": "^7.4.14",
-        "jose": "^6.2.15",
-        "uqr": "^0.1.3"
+        "astro": "^7.4.14"
     },
     "devDependencies": {
         "@astrojs/check": "^0.9.12",

@@ -9,13 +9,5 @@
     Strict-Transport-Security: max-age=31536000; includeSubDomains
     Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()
 
-/admin/*
-    X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
-    Cache-Control: private, no-store
-
-/invoice/*
-    X-Robots-Tag: noindex, nofollow, noarchive, nosnippet
-    Cache-Control: private, no-store
-
 /ui/*
     Cache-Control: public, no-cache

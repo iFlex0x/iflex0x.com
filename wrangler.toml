@@ -6,7 +6,6 @@ compatibility_date = "2026-10-16"
 binding = "MUSIC"
 service = "iflex-music"
 
-[[d1_databases]]
-binding = "INVOICES_DB"
-database_name = "iflex-invoices"
-database_id = "8035e29f-3d63-4137-952e-bb7126bb3809"
+[[services]]
+binding = "BILLING"
+service = "iflex-billing"
